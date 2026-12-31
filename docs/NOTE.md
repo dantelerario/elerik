@@ -1,6 +1,6 @@
 # Note di progetto
 
-Aggiornate alla versione 0.4.1, 31 dicembre 2026.
+Aggiornate alla versione 0.4.2, 31 dicembre 2026.
 
 ## Scelte di Dante
 - **Multigiocatore:** un server Node, fino a 20 persone. Il gioco da soli gira tutto nel browser, e i suoi personaggi si usano solo da soli.
@@ -81,6 +81,7 @@ Browser senza scheda grafica: valgono calcolo e triangoli, non i fotogrammi al s
 - Tasti riassegnabili: la tabella `AZIONI` in `comandi.js` è pronta, manca la finestra.
 
 ## Versioni
+- **0.4.2** Armi e scudi impugnati bene: ogni arma ha la sua postura a riposo, in guardia e di corsa (`js/porta.js`); la sinistra lascia l'asta passando a un'arma a una mano; gesti d'attesa fatti per chi è armato; creazione del personaggio che sta sempre nello schermo.
 - **0.4.1** Scudo che assorbe più discreto, raccolta fino a quattro metri, nomi dei posti per intero.
 - **0.4.0** Creazione del personaggio, venti famiglie d'arma con 62 abilità, altre 17 dagli oggetti indossati, sei elementi, oggetti con sei colori e livelli, zaino e borse, due corredi, bottino a terra, forzieri, campioni, esperienza, mercanti, riforgia, forziere personale, pozioni, sacco a pelo, otto suoni nuovi.
 - **0.3.1** Non ci si perde più: la mappa segna il guardiano e le porte ancora da aprire, e lungo la strada giusta il pavimento è crepato e fa luce. La scritta del livello non ricompare più uscendo dalla pausa.

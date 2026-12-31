@@ -12,7 +12,7 @@ export class Giocatore {
   // cambiare un pezzo non rifà il corpo: il nuovo modello subentra appena è pronto
   corpo(d, ruolo = 'tank') {
     const a = this.a; if (a && a.d.race === d.race && a.d.sex === d.sex) { this.d = a.d = d; a.m = getModel(d); a.rig.stance = d.st || 'free'; } else { const g = a?.g.parent; a?.dispose(); this.d = d; this.a = new Actor(d, { hq: true, seed: 3.3 }); g?.add(this.a.g); }
-    this.a.rig.ruolo(ruolo); this.a.m.need(1, 0); this.a.m.need(0, 0); this.a.m.need(3, 1); this.a.m.need(2, 1);
+    this.a.rig.ruolo(ruolo); this.a.rig.porta(...(d.porta || [])); this.a.m.need(1, 0); this.a.m.need(0, 0); this.a.m.need(3, 1); this.a.m.need(2, 1);
   }
   metti(x, y, z, yaw) { const s = this.s; Object.assign(s, corpo(x, y, z, yaw), { scudo: null, furie: [], velo: 0, agguato: 0, sorso: null, para: 0, preso: null }); this.at.m = null; this.p = { ...s }; this.py = null; this.pos.set(x, y, z); }
 
