@@ -6,8 +6,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@400;500;600&family=IM+Fell+Double+Pica+SC&family=IM+Fell+Double+Pica:ital@0;1&display=swap">
 <script>
 // versione dei file: cambiarla a ogni pubblicazione evita che il browser mescoli moduli vecchi e nuovi
-window.V = '0.1.0';
-{ const im = { three: 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js' }; for (const m of 'abiti algebra andature arms arsenale beast build capelli cavallo char comandi corpi day drago env flora forme fx gesti gfx giocatore gioco hud lingua luce main mano marcia misura models mondo mosse mostri moto nav ostacoli paese rig sdf telecamera terrain testa util volto worker'.split(' ')) im['./js/' + m + '.js'] = './js/' + m + '.js?v=' + V; const s = document.createElement('script'); s.type = 'importmap'; s.textContent = JSON.stringify({ imports: im }); document.head.append(s); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/ui.css?v=' + V; document.head.append(l); }
+window.V = '0.2.0';
+{ const im = { three: 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js' }; for (const m of 'abiti algebra andature arms arsenale beast build capelli cavallo case char comandi corpi day drago env fauna flora foglio forme fx gesti gfx giocatore gioco hud lingua luce main mano marcia misura models mondo mosse mostri moto nav nebbia ostacoli paese rig sdf suoni telecamera terrain testa util volto worker'.split(' ')) im['./js/' + m + '.js'] = './js/' + m + '.js?v=' + V; const s = document.createElement('script'); s.type = 'importmap'; s.textContent = JSON.stringify({ imports: im }); document.head.append(s); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/ui.css?v=' + V; document.head.append(l); }
 </script></head>
 <body>
 <canvas id="gl"></canvas>

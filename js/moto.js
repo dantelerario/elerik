@@ -5,18 +5,22 @@ export const PASSO = 1 / 60; // le regole avanzano sempre di questo tempo, qualu
 export const CORPO = { r: .34, h: 1.8 };
 export const MOTO = {
   corsa: 6.6, guardia: 5.6, indietro: .7, // metri al secondo; con l'arma alta si va più piano, all'indietro ancora di più
+  scatto: { v: 9.6, costo: 16, soglia: 12 }, // correre a tutta: fuori dal combattimento è gratis, in combattimento consuma vigore al secondo; sotto la soglia non si riparte
   salto: 6.1, peso: 18, // il salto arriva a un metro
   capriola: { t: .74, strada: 6, salvo: .56, costo: 50 }, // durata, metri, secondi in cui i colpi passano a vuoto, vigore speso
   vigore: 100, ripresa: 7, // due capriole piene; una torna in circa sette secondi
 };
-export const corpo = (x = 0, y = 0, z = 0, yaw = 0) => ({ x, y, z, vx: 0, vy: 0, vz: 0, yaw, terra: true, vig: MOTO.vigore, cap: null, guardia: 0, freno: 1 });
+export const corpo = (x = 0, y = 0, z = 0, yaw = 0) => ({ x, y, z, vx: 0, vy: 0, vz: 0, yaw, terra: true, vig: MOTO.vigore, cap: null, guardia: 0, freno: 1, corre: false });
 
-// c: ciò che chiede chi gioca. x, z: direzione nel mondo (lunghezza al più 1); mira: dove guarda; salta, schiva: richieste di questo passo
+// c: ciò che chiede chi gioca. x, z: direzione nel mondo (lunghezza al più 1); mira: dove guarda; corre: tasto dello scatto tenuto; salta, schiva: richieste di questo passo
 // restituisce che cosa è successo: 'salto', 'atterra', 'capriola'
 export function muovi(s, c, W, dt = PASSO) {
-  let evento = ''; const K = MOTO.capriola;
-  s.vig = Math.min(MOTO.vigore, s.vig + (s.cap ? 0 : MOTO.ripresa * dt)); s.guardia = Math.max(0, s.guardia - dt);
+  let evento = ''; const K = MOTO.capriola, S = MOTO.scatto;
+  s.guardia = Math.max(0, s.guardia - dt);
   let L = Math.hypot(c.x, c.z), mx = c.x, mz = c.z; if (L > 1) { mx /= L; mz /= L; L = 1; }
+  // scatto: si corre dove si vuole andare, senza più coprirsi. Mentre si colpisce non si può
+  const lotta = s.guardia > 0, puo = c.corre && L > .1 && !s.cap && s.freno === 1 && !(s.stordito > 0); s.corre = puo && (!lotta || (s.corre ? s.vig > 0 : s.vig > S.soglia));
+  s.vig = clamp(s.vig + (s.cap ? 0 : s.corre && lotta ? -S.costo : MOTO.ripresa) * dt, 0, MOTO.vigore);
 
   if (c.schiva && !s.cap && s.terra && s.vig >= K.costo) {
     // senza direzione si rotola all'indietro, continuando a guardare avanti
@@ -28,7 +32,7 @@ export function muovi(s, c, W, dt = PASSO) {
     const v = K.strada / K.t * (1.4 - .8 * s.cap.t / K.t); s.vx = s.cap.x * v; s.vz = s.cap.z * v;
     if ((s.cap.t += dt) >= K.t) s.cap = null;
   } else {
-    const inGuardia = s.guardia > 0, avanti = mx * Math.sin(c.mira) + mz * Math.cos(c.mira), v = (inGuardia ? MOTO.guardia : MOTO.corsa) * (inGuardia && avanti < -.3 * L ? MOTO.indietro : 1) * s.freno, k = !s.terra ? 2.2 : L ? 13 : 17;
+    const inGuardia = s.guardia > 0 && !s.corre, avanti = mx * Math.sin(c.mira) + mz * Math.cos(c.mira), v = (s.corre ? S.v : inGuardia ? MOTO.guardia : MOTO.corsa) * (inGuardia && avanti < -.3 * L ? MOTO.indietro : 1) * s.freno, k = !s.terra ? 2.2 : s.corre ? 7 : L ? 13 : 17;
     s.vx = damp(s.vx, mx * v, k, dt); s.vz = damp(s.vz, mz * v, k, dt);
     const verso = inGuardia ? c.mira : L > .1 ? Math.atan2(mx, mz) : null; if (verso != null) s.yaw += angDiff(s.yaw, verso) * (1 - Math.exp(-(inGuardia ? 18 : 12) * dt));
     if (c.salta && s.terra) { s.vy = MOTO.salto; s.terra = false; evento = 'salto'; }

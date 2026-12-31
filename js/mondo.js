@@ -8,6 +8,15 @@ export class Mondo {
   // si chiama quando il terreno c'è già: da qui in poi gli ostacoli hanno una quota
   terreno(T, lim) { this.T = T; this.O = new Ostacoli((x, z) => T.height(x, z), lim); return this; }
   h(x, z) { return this.T.height(x, z); }
+  // che rumore fa il suolo in questo punto
+  fondo(x, y, z) { return 'step_s'; }
+  // pianta per la mappa di luce, ricavata dagli ostacoli più alti di una persona
+  rileva(passo = .5) {
+    const S = this.Z.size, n = Math.round(S / passo), M = new Uint8Array(n * n);
+    for (const o of this.O.L) { if (o.t || o.vetro || Math.min(o.hx, o.hz) < .2) continue; const y = this.h(o.x, o.z); if (o.y1 < y + 1.8 || o.y0 > y + 1.4) continue; const R = Math.hypot(o.hx, o.hz) + passo, i0 = Math.floor((o.x - R + S / 2) / passo), i1 = Math.ceil((o.x + R + S / 2) / passo), j0 = Math.floor((o.z - R + S / 2) / passo), j1 = Math.ceil((o.z + R + S / 2) / passo);
+      for (let j = Math.max(0, j0); j <= Math.min(n - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(n - 1, i1); i++) { const x = (i + .5) * passo - S / 2 - o.x, z = (j + .5) * passo - S / 2 - o.z; if (Math.abs(x * o.c - z * o.s) < o.hx && Math.abs(x * o.s + z * o.c) < o.hz) M[j * n + i] = 1; } }
+    return { muro: (x, z) => { const i = Math.floor((x + S / 2) / passo), j = Math.floor((z + S / 2) / passo); return i < 0 || j < 0 || i >= n || j >= n || M[j * n + i] === 1; }, quota: (x, z) => this.h(x, z) };
+  }
   mats() { return this._m ||= { u: uber({ uv: 1, rim: .35 }) }; }
   // un cantiere vuoto; ciò che ci si costruisce segue il terreno
   geo() { const g = new Geo(); g.gy = (x, z) => this.h(x, z); return g; }

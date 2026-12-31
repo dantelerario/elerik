@@ -10,6 +10,9 @@ const fermo = { x: 0, z: 0, mira: 0 }, avanti = { x: 0, z: 1, mira: 0 }, piano =
 { let alto = 0; const s = va(corpo(), i => ({ ...fermo, salta: i === 0 }), piano(), 1.2, q => alto = Math.max(alto, q.y)); prova('salto', alto > .85 && alto < 1.2 && s.terra && s.y === 0, alto.toFixed(2) + ' m'); }
 { const s = va(corpo(), i => ({ ...fermo, schiva: i === 0, z: i === 0 ? 1 : 0 }), piano(), 1.2); prova('capriola in avanti', circa(s.z, MOTO.capriola.strada, .75), s.z.toFixed(2) + ' m'); }
 { const s = va(corpo(), i => ({ ...fermo, schiva: i === 0 }), piano(), 1.2); prova('capriola all’indietro, guardando avanti', s.z < -5 && circa(s.yaw, 0, .01), s.z.toFixed(2) + ' m'); }
+{ const c = { ...avanti, corre: true }, s = va(corpo(), c, piano(), 2); prova('scatto a regime, gratis fuori dal combattimento', circa(Math.hypot(s.vx, s.vz), MOTO.scatto.v, .1) && s.vig === MOTO.vigore, Math.hypot(s.vx, s.vz).toFixed(2) + ' m/s'); }
+{ const s = corpo(); let t = 0; for (let i = 0; i < 900; i++) { s.guardia = 5; muovi(s, { ...avanti, corre: true }, piano()); if (s.corre) t += PASSO; else if (!s.corre) break; } prova('in combattimento lo scatto consuma vigore e finisce', circa(t, MOTO.vigore / MOTO.scatto.costo, .1) && !s.corre, t.toFixed(1) + ' s'); }
+{ const s = va(corpo(), { ...fermo, corre: true }, piano(), 1); prova('da fermi non si scatta', !s.corre && Math.hypot(s.vx, s.vz) < .01); }
 { let n = 0; va(corpo(), { ...fermo, schiva: true }, piano(), 4, (s, e) => n += e === 'capriola'); prova('due capriole con il vigore pieno, non tre', n === 2, n); }
 { let t = 0; va(corpo(), i => ({ ...fermo, schiva: i === 0 }), piano(), 1.5, s => t += salvo(s) ? PASSO : 0); prova('colpi a vuoto durante la capriola', circa(t, MOTO.capriola.salvo, .03), t.toFixed(2) + ' s'); }
 // un muro sottile non si attraversa mai, nemmeno rotolando, da nessun angolo

@@ -1,6 +1,6 @@
 # Note di progetto
 
-Aggiornate alla versione 0.1.0, 31 dicembre 2026.
+Aggiornate alla versione 0.2.0, 31 dicembre 2026.
 
 ## Scelte di Dante
 - **Multigiocatore:** un server Node, fino a 20 persone. Il gioco da soli gira tutto nel browser, e i suoi personaggi si usano solo da soli.
@@ -16,12 +16,17 @@ Aggiornate alla versione 0.1.0, 31 dicembre 2026.
 - La luce che sale da sotto è giallo zolfo, diversa dal blu della notte e dall'arancio dei fuochi.
 - Telecamera alle spalle, un poco a destra, con il mouse preso dal gioco. A riposo il corpo guarda dove corre; con l'arma in uso guarda dove si mira.
 - Corsa 6,6 m/s, in guardia 5,6. Salto di circa un metro. Capriola: 0,74 s, circa 6 m, colpi a vuoto per 0,56 s, 50 di vigore su 100, che torna a 7 al secondo.
+- Scatto con Maiusc: 9,6 m/s, gratis fuori dal combattimento; in combattimento consuma 16 di vigore al secondo e non parte sotto 12. La schivata passa a V e al clic destro.
+- Paese dopo la pioggia: pozze, fango, nebbia bassa. Le finestre e i fuochi illuminano da lontano grazie alla mappa di luce, usata anche all'aperto.
+- Musica: chitarra a dodici corde in sei ottavi lenti, re minore con il mi acuto fermo sotto tutto il giro; flauto, tamburi lontani, voci. Fra un ascolto e l'altro restano undici secondi di solo ambiente.
 - Proposta per la seconda fase: nel paese un forziere personale. Se morendo si perde tutto ciò che si indossa, serve un posto dove tenere un corredo di riserva.
 
 ## Struttura
 - Le regole avanzano a passi fissi di 1/60 di secondo; il disegno interpola fra due passi. `ostacoli.js`, `moto.js` e `mosse.js` non toccano né grafica né pagina: lo controlla `tools/controlla.py`.
 - Un luogo (`mondo.js`) tiene geometrie, luci, fuochi e ostacoli. Chi costruisce usa `Geo` di `build.js`, poi `posa`.
 - L'aspetto di un personaggio è un abito di partenza (`abiti.js`) più i pezzi indossati: `ar` busto, `pal` tinte, `hel` testa, `sho` spalle, `ck` mantello, `wp` armi.
+- Audio: `suoni.js` parte al primo clic o tasto (i browser non permettono altro). Un foglio solo di effetti, `audio/suoni.mp3`, e tre brani. `VERSIONE` in `suoni.js` cambia solo se cambiano i file in `audio/`.
+- `case.js`: ogni casa nasce da misure e un seme; il tetto è di scandole singole. `rileva()` in `mondo.js` ricava dagli ostacoli la pianta per la luce.
 - Chiavi del browser: `elerik:opzioni`, `elerik:v`. Nessun'altra.
 
 ## Che cosa è cambiato rispetto al motore
@@ -32,8 +37,8 @@ Aggiornate alla versione 0.1.0, 31 dicembre 2026.
 
 ## Misure
 Browser senza scheda grafica: valgono calcolo e triangoli, non i fotogrammi al secondo.
-- Calcolo per fotogramma nel paese: 0,34 ms. Un passo delle regole: 0,004 ms.
-- Fino a 0,92 milioni di triangoli e circa 320 chiamate di disegno.
+- Un passo delle regole: 0,004 ms.
+- Paese 0.2: fino a 1,2 milioni di triangoli e circa 430 chiamate di disegno.
 
 ## Da verificare
 - Fotogrammi al secondo su una scheda grafica vera (F9 li mostra).
@@ -41,8 +46,8 @@ Browser senza scheda grafica: valgono calcolo e triangoli, non i fotogrammi al s
 - La mappa di luce dei sotterranei perde dettaglio nei livelli grandi: nel motore copre tutto il livello con 512 punti per lato. Va rifatta a finestra attorno a chi gioca, nella seconda fase.
 
 ## Che cosa manca
-- Suoni e musica: nessuno, per ora.
 - Tasti riassegnabili: la tabella `AZIONI` in `comandi.js` è pronta, manca la finestra.
 
 ## Versioni
+- **0.2.0** Scatto, suoni, musica, volumi nelle opzioni. Villaggio rifatto: locanda, case a graticcio, casa abbandonata e casa bruciata, orto, cimitero con mausoleo, edera, pozze, nebbia, corvi, un cane, due abitanti in più.
 - **0.1.0** Motore copiato e pulito, Malpasso, telecamera, comandi, schivata, catena dello spadone sui fantocci, quattro abitanti.

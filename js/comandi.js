@@ -3,7 +3,7 @@ import { Tx } from './lingua.js';
 // azione: [nome, tasti di partenza]. I codici indicano la posizione del tasto, così valgono su ogni tastiera
 export const AZIONI = {
   avanti: [Tx('Avanti'), 'KeyW', 'ArrowUp'], indietro: [Tx('Indietro'), 'KeyS', 'ArrowDown'], sinistra: [Tx('Sinistra'), 'KeyA', 'ArrowLeft'], destra: [Tx('Destra'), 'KeyD', 'ArrowRight'],
-  attacca: [Tx('Attacca'), 'Mouse0', 'Digit1'], schiva: [Tx('Schiva'), 'ShiftLeft', 'KeyV'], salta: [Tx('Salta'), 'Space'], usa: [Tx('Usa'), 'KeyF'], misura: [Tx('Fotogrammi'), 'F9'],
+  attacca: [Tx('Attacca'), 'Mouse0', 'Digit1'], corre: [Tx('Scatta'), 'ShiftLeft', 'ShiftRight'], schiva: [Tx('Schiva'), 'KeyV', 'Mouse2'], salta: [Tx('Salta'), 'Space'], usa: [Tx('Usa'), 'KeyF'], misura: [Tx('Fotogrammi'), 'F9'],
 };
 const MEMO = .16; // secondi in cui un tasto premuto un attimo troppo presto vale ancora
 export class Comandi {

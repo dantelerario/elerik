@@ -1,7 +1,7 @@
 #!/bin/bash
 # tools/pubblica.sh VERSIONE "messaggio": versione nuova, controlli, commit, prova in un browser su una copia pulita del commit, push
 set -e; R="$(cd "$(dirname "$0")/.." && pwd)"; B=$R/tools/banco; cd "$R"
-sed -i "s/^window.V = '.*';/window.V = '$1';/" index.html; for f in js/*.js; do node --check --input-type=module < "$f"; done; python3 tools/controlla.py; node tools/prove/regole.mjs | tail -1
+sed -i "s/^window.V = '.*';/window.V = '$1';/" index.html; for f in js/*.js; do node --check --input-type=module < "$f"; done; python3 tools/controlla.py && node tools/prove/regole.mjs | tail -1
 git add -A; git commit -q -m "$1: $2" -m "Co-Authored-By: Claude <noreply@anthropic.com>" || echo "niente da registrare"
 rm -rf $B/pulita; mkdir $B/pulita; git archive HEAD | tar x -C $B/pulita; cd $B; ./serv.sh spegni pulita || true; ./serv.sh accendi pulita $B/pulita 8300; sleep 5; export CTL=8301; timeout 300 ./e.sh avvio
 r=$(timeout 580 ./e.sh evalf prova.js); echo "$r"; e=$(./e.sh errs); echo "errori: $e"; ./serv.sh spegni pulita
