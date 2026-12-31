@@ -3,12 +3,12 @@
 import { FOGLIO } from './foglio.js';
 import { clamp, damp } from './util.js';
 
-const VERSIONE = '1'; // cambia solo quando cambiano i file in audio/: così non si riscaricano a ogni pubblicazione
+const VERSIONE = '2'; // cambia solo quando cambiano i file in audio/: così non si riscaricano a ogni pubblicazione
 const URLA = n => new URL(`../audio/${n}.mp3?v=${VERSIONE}`, import.meta.url).href;
 // brani: quanto dura la parte suonata, e quanti secondi di solo ambiente prima di ricominciare (0: gira senza pause)
 const BRANI = { malpasso: { d: 178.1, pausa: 11, v: 1 }, cripte: { d: 166.7, pausa: 8, v: 1.25 }, guardiano: { d: 90.05, pausa: 0, v: .8 } };
 // volume di partenza dei suoni che nel foglio stanno troppo avanti o troppo indietro
-const PESO = { hit: .55, carne: .5, critico: .6, piastra: .55, cotta: .7, schianto: .75, breach: .6, passone: .55, cade_boss: .8, level: .55, desto: .75, urto_omb: .6, urto_fuo: .6, lancio_omb: .6, step_s: .5, step_g: .55, step_w: .6, ossa_p: .5, wolf: .4, owl: .35, crow: .55, dog: .5, campana: .8, thunder: .5, ferraglia: .5, sel: .7, fiato: .8, creak: .8 };
+const PESO = { hit: .55, carne: .5, critico: .6, piastra: .55, cotta: .7, schianto: .75, breach: .6, passone: .55, cade_boss: .8, level: .55, desto: .75, urto_omb: .6, urto_spi: .6, urto_luc: .55, raro: .8, urto_fuo: .6, lancio_omb: .6, step_s: .5, step_g: .55, step_w: .6, ossa_p: .5, wolf: .4, owl: .35, crow: .55, dog: .5, campana: .8, thunder: .5, ferraglia: .5, sel: .7, fiato: .8, creak: .8 };
 // ciò che ogni tanto si sente in lontananza: [suono, ogni quanti secondi, volume, distanza]
 const LONTANO = {
   paese: [['crow', 17, .5, 26], ['owl', 23, .5, 30], ['dog', 41, .5, 38], ['wolf', 58, .6, 60], ['creak', 19, .5, 12], ['wings', 37, .5, 14], ['thunder', 96, .3, 70]],

@@ -4,10 +4,14 @@ import { clamp, damp } from './util.js';
 const ALTA = 1.58, SPALLA = .52, MARGINE = .22;
 export class Telecamera {
   constructor() { this.cam = new THREE.PerspectiveCamera(58, 1, .12, 1200); this.yaw = Math.PI; this.pitch = .16; this.dist = this.distV = 4.8; this.D = 4.8; this.f = null; this.scossa = 0; this.spinta = 0; this.ferma = null; }
-  gira(dx, dy, sens = 1) { this.yaw -= dx * .0024 * sens; this.pitch = clamp(this.pitch + dy * .0021 * sens, -.85, 1.25); }
+  gira(dx, dy, sens = 1) { if (Math.abs(dx) > 14) this.volta = null; this.yaw -= dx * .0024 * sens; this.pitch = clamp(this.pitch + dy * .0021 * sens, -.85, 1.25); }
+  // davanti a chi gioca, per guardarsi addosso: si sceglie il lato più libero
+  // sposta: quanto a sinistra (positivo) o a destra sta la persona nell'inquadratura
+  davanti(p, yaw, W, sposta = .62) { let b = null; for (const q of [.25, -.25, .7, -.7, 1.3, -1.3, 2, -2, 2.8]) { const a = yaw + q, d = W.O.raggio(p.x, p.y + 1.2, p.z, Math.sin(a), 0, Math.cos(a), 3.7, .3); if (!b || d > b.d + .5) b = { a, d }; if (d >= 3.6) break; } const D = Math.max(1.6, b.d), a = b.a, st = innerWidth / innerHeight, k = sposta * Math.min(1.5, st / 1.78) * D / 3.7, y = p.y + 1.0; this.guarda(p.x + Math.sin(a) * D, y + .14, p.z + Math.cos(a) * D, p.x + Math.cos(a) * k, y - .06, p.z - Math.sin(a) * k, 40); this.D = D; this.lato = a; }
   zoom(v) { this.distV = clamp(this.distV * (1 + v * .12), 2, 9); }
   // p: dove sta chi gioca in questo fotogramma
   update(dt, p, W, veloce = 0) {
+    if (this.volta != null) { const d = Math.atan2(Math.sin(this.volta - this.yaw), Math.cos(this.volta - this.yaw)); this.yaw += d * (1 - Math.exp(-22 * dt)); if (Math.abs(d) < .03) this.volta = null; }
     const c = this.cam; this.dist = damp(this.dist, this.distV, 10, dt);
     // in altezza segue con un filo di ritardo: scalini e atterraggi non scuotono l'immagine
     const f = this.f ||= { x: p.x, y: p.y, z: p.z }; f.x = p.x; f.z = p.z; f.y = Math.abs(p.y - f.y) > 4 ? p.y : damp(f.y, p.y, 14, dt);

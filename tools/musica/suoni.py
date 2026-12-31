@@ -49,6 +49,15 @@ d=2.6; add('cade_4',tintin(1108,5,d,.7)+.5*sum(np.sin(2*np.pi*f*T(d))*np.interp(
 d=3.4; t=T(d); add('scala',tvbp(nz(d),np.interp(t,[0,1.6,d],[620,240,150]),1.4)*np.interp(t,[0,.7,2.2,d],[0,1,.6,0])*1.6+at(d,(1.9,sw(60,30,1.4,.5)*ex(1.4,.35)*1.6))+lo(nz(d),110)*3*np.interp(t,[0,1,2.6,d],[0,1,.7,0]),.6,.4)
 # --- avviso d'area: aria che si tende
 d=1.1; t=T(d); add('monito',tvbp(nz(d),np.interp(t,[0,d],[180,900]),4)*(t/d)**1.4*1.6+np.sin(2*np.pi*np.cumsum(np.interp(t,[0,d],[55,110]))/SR)*(t/d)**2,.34,.04)
+# --- magia che mancava: fulmine e luce; la balestra; i forzieri; un oggetto raro che cade
+def scossa(d,f,k): t=T(d); return np.sign(np.sin(2*np.pi*f*t+6*np.sin(2*np.pi*(37+20*k)*t)))*(.5+.5*np.sign(lo(nz(d),90)))*bp(nz(d),1800,9000)
+for v in range(3): d=.95; add('urto_spi',hi(nz(d),1400)*ex(d,.012)*2.2+scossa(d,118+30*v,g.random())*ex(d,.13)*1.1+grains(d,46,2600,9000,.008,lambda t:np.exp(-t/.2))*.8+sw(150,46,d,.5)*ex(d,.07)*1.5+lo(nz(d),500)*ex(d,.05)*.9,.62,.12)
+for v in range(2): d=.6; t=T(d); add('lancio_spi',scossa(d,210+50*v,.5)*np.interp(t,[0,.05,.22,d],[0,.5,1,0])*.9+tvbp(nz(d),np.interp(t,[0,.2,d],[900,5200,2400]),3)*np.interp(t,[0,.18,.26,d],[0,1,.4,0]),.4,.08)
+for v in range(2): d=1.0; t=T(d); add('lancio_luc',at(d,*[(.045*i,modal(d-.045*i,[f,f*2.01,f*3.02],[1,.35,.12],[.3,.16,.08])*.5) for i,f in enumerate((587*(1+.12*v),740*(1+.12*v),880*(1+.12*v),1175*(1+.12*v)))])+tvbp(nz(d),np.interp(t,[0,.25,d],[1200,4200,2600]),2)*np.interp(t,[0,.12,d],[0,.35,0]),.34,.2)
+for v in range(2): d=1.3; add('urto_luc',at(d,(0,modal(d,[440,659,880,1318,1760],[1,.8,.6,.35,.2],[.36,.3,.22,.14,.09])*.6),(0,hi(nz(.5),2400)*ex(.5,.05)*.8),(0,sw(180,70,.5,.5)*ex(.5,.07)*1.3+lo(nz(.5),700)*ex(.5,.05)))+grains(d,30,3200,9000,.02,lambda t:np.exp(-t/.4))*.35,.5,.2)
+for v in range(3): d=.42; add('balestra',at(d,(0,osso(380+40*v,.2,1.2)+lo(nz(.2),1100)*ex(.2,.014)*1.7),(.004,modal(.38,[146+12*v,293,611],[1,.5,.2],[.07,.04,.02])*.9),(.012,bp(nz(.3),900,3600)*ex(.3,.03)*.5)),.5,.05)
+d=1.5; t=T(d); add('forziere',at(d,(0,modal(.4,[820,1730,2950],[1,.6,.4],[.05,.03,.02])*.7+lo(nz(.4),800)*ex(.4,.03)),(.14,tvbp(nz(.7),np.interp(T(.7),[0,.35,.7],[420,760,560]),9)*np.interp(T(.7),[0,.1,.55,.7],[0,1,.7,0])*(.5+.5*np.sign(np.sin(2*np.pi*(26+18*T(.7))*T(.7))))*1.3),(.82,cassa(lo(nz(.5),420)*ex(.5,.06)*2.4,110,3))),.55,.12)
+d=2.2; add('raro',at(d,*[(.09*i,modal(d-.09*i,[f,f*2.0,f*3.01,f*4.2],[1,.42,.2,.08],[.7,.4,.22,.12])*(.8-.06*i)) for i,f in enumerate((440,659.3,880,1108.7,1318.5))])+grains(d,26,4200,10000,.03,lambda t:np.interp(t,[0,.3,1.4],[0,1,0]))*.2,.4,.4)
 # --- motivi brevi: guardiano desto, guardiano caduto, scoperta del livello
 k=Tk('a',100,38,'fri',2); k.pad('co',0,"1o:3",.8,38,55,4); k.pad('ca',.05,"2:2.6",.6,50,64,3); k.raw('gran',0,44,1.); k.raw('gran',.02,56,.8); k.n('cupa',0,2,38,.7); sting('desto',k,2.2,.7,.7)
 k=Tk('a',84,50,'eol',2); [k.n('chit',b,2.5,m,.6) for b,m in((0,38),(.1,45),(.2,50),(.3,57),(.4,62),(.5,66),(1.2,74))]; k.pad('ca',.4,"1:3",.5,50,66,3); k.n('cupa',0,2,38,.6); sting('vinto',k,2.6,.6,.6)

@@ -9,6 +9,7 @@ import { nebbia, raggi } from './nebbia.js';
 import { Corvi, Cane } from './fauna.js';
 import { Actor } from './models.js';
 import { Mondo } from './mondo.js';
+import { cassa, coperchio } from './cripta.js';
 import { rng, hex, hyp, TAU, noise2 } from './util.js';
 const { MAT } = BB;
 
@@ -149,7 +150,7 @@ export async function paese(avanza = async () => { }, q = 2) {
   T.stamp(0, -29, 8, 0, .95, .5); for (let i = 0; i < 34; i++) { const a = r() * TAU, d = 5 + r() * 16, q = r.r(1.4, 3.6); T.stamp(Math.sin(a) * d, 4 + Math.cos(a) * d, q, 0, .1, .2, 1); T.stamp(Math.sin(a) * d, 4 + Math.cos(a) * d, q * 1.3, 2, .9, .4); } for (let i = 0; i < 40; i++) { const z = 58 - i * 1.4; for (const s of [-1.1, 1.1]) T.stamp(2.4 * Math.sin(z * .06) + s, z, .8, 2, .9, .3); }
   g = W.geo(); BB.well(g, 0, 6); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + .2; g.box(Math.sin(a) * 1.55, W.h(0, 6) + .02, 6 + Math.cos(a) * 1.55, .42, .09, .36, 'concioS', { r: [0, a, 0], b: .05 }); } C.edera(g, 0, W.h(0, 6), 7.0, 0, 1.3, .9, 60, 3);
   fucina(g, 22, W.h(22, 5), 5, -Math.PI / 2 - .12); presi.push([22, 5, 5]); C.lanterna(g, 19.2, W.h(19, 3) + 2.1, 2.6, -1.6);
-  BB.campfire(g, 8.5, 13.5); tronco(g, 8.2, 16, .1); tronco(g, 11.2, 13.2, 1.5); tronco(g, 6, 12.2, 2.3, .9); presi.push([8.5, 13.5, 4]);
+  BB.campfire(g, 8.5, 13.5); tronco(g, 8.2, 16, .1); tronco(g, 11.2, 13.2, 1.5); tronco(g, 6, 12.2, 2.3, .9); presi.push([8.5, 13.5, 4], [11.9, 17.4, 1.3]);
   // la locanda: tavoli fuori, botti, un carro che nessuno ha più scaricato
   { const at = (u, v) => pos(...L0, rl, u, v); for (const [u, v, a] of [[-3.1, 9.1, .1], [3.6, 9.4, -.15], [.2, 12, .5]]) { const p = at(u, v); C.tavolo(g, ...p, rl + a); presi.push([...p, 1.7]); } { const p = at(-3.4, 6.9); C.panca(g, ...p, rl); presi.push([...p, 1]); } for (const [u, v] of [[4.4, 6.9], [5.2, 6.7], [4.8, 7.5]]) { const p = at(u, v); g.push(0, W.h(...p), 0); BB.barrel(g, ...p, .95); g.pop(); } for (const [u, v] of [[-5.9, 4], [-6, 2]]) { const p = at(u, v); C.sacchi(g, ...p, 4, 3); } { const p = at(4.8, 7.1); presi.push([...p, 1.4]); } }
   // la guaritrice: un orto magro, erbe appese, un calderone
@@ -201,15 +202,17 @@ export async function paese(avanza = async () => { }, q = 2) {
 
   // chi abita qui
   W.gente = [
-    { n: 'Il fabbro', d: { race: 'robusto', sex: 0, cls: 'mastro', seed: 3, sk: 3, hc: 1, hs: 4, bd: 3, fc: 4 }, x: 21.4, z: 5.9, ry: 1.75, fa: ['work', 1.5], dice: ['Ogni lama che scende la segno sul muro. Ne sono tornate undici.', 'Se cadi laggiù, resta laggiù anche il ferro. Pensaci, prima di metterti addosso il meglio che hai.', 'Uno spadone chiede spazio. In un corridoio stretto, prega di avere anche altro.'] },
+    { n: 'Il fabbro', vende: 'fabbro', da: 'dal fabbro', d: { race: 'robusto', sex: 0, cls: 'mastro', seed: 3, sk: 3, hc: 1, hs: 4, bd: 3, fc: 4 }, x: 21.4, z: 5.9, ry: 1.75, fa: ['work', 1.5], dice: ['Ogni lama che scende la segno sul muro. Ne sono tornate undici.', 'Se cadi laggiù, resta laggiù anche il ferro. Pensaci, prima di metterti addosso il meglio che hai.', 'Uno spadone chiede spazio. In un corridoio stretto, prega di avere anche altro.'] },
     { n: 'La guardia', d: { race: 'umano', sex: 0, cls: 'guardia', seed: 5, sk: 2, hc: 2, bd: 2, fc: 0, st: 'spear' }, x: 3.4, z: -28.4, ry: .15, ruolo: 'tank', dice: ['La grata si alza da sola, se tiri forte. L’hanno fatta per chi vuole salire, non per chi vuole scendere.', 'Ieri le scale avevano ventidue gradini. Oggi ne ho contati venti. Laggiù cambia tutto, ogni notte.', 'Se vedi un fuoco acceso laggiù, dormici accanto. Chi dorme ritrova la strada dov’era. Chi torna su ricomincia da capo.'] },
-    { n: 'La guaritrice', d: { race: 'snello', sex: 1, cls: 'tonaca', hel: 'none', seed: 8, sk: 1, hc: 6, hs: 2, fc: 1, wp: ',' }, x: 5.2, z: 15.3, ry: 1.85, ruolo: 'heal', dice: ['Siediti, se ti serve. Questo fuoco non si spegne mai, e non sono io ad accenderlo.', 'Le ferite di sotto guariscono come le altre. Sono i sogni, dopo, che non si chiudono.', 'Sopra ci si aiuta. Sotto guardati le spalle anche da chi parla la tua lingua.'] },
+    { n: 'La guaritrice', vende: 'guaritrice', da: 'dalla guaritrice', d: { race: 'snello', sex: 1, cls: 'tonaca', hel: 'none', seed: 8, sk: 1, hc: 6, hs: 2, fc: 1, wp: ',' }, x: 5.2, z: 15.3, ry: 1.85, ruolo: 'heal', dice: ['Siediti, se ti serve. Questo fuoco non si spegne mai, e non sono io ad accenderlo.', 'Le ferite di sotto guariscono come le altre. Sono i sogni, dopo, che non si chiudono.', 'Sopra ci si aiuta. Sotto guardati le spalle anche da chi parla la tua lingua.'] },
     { n: 'Il becchino', d: { race: 'umano', sex: 0, cls: 'popolano', pal: [0x3c3a3c, 0x2c2a2a, 0x3a2e24, 0x6a6864, 0x5a5044, 0xffc070], seed: 11, sk: 0, hc: 8, hs: 1, bd: 3, fc: 3, tool: 'lantern', st: 'staff' }, x: -18.8, z: -36.6, ry: .9, dice: ['Scavo in anticipo. Lui non ha mai fretta, la terra gelata sì.', 'Cento piani, dicono, e in fondo Elerik. Nessuno l’ha visto e tutti ne sanno il nome. Chiediti chi lo racconta.', 'Metà di queste tombe sono vuote. L’altra metà non lo so più.'] },
   ];
   { const at = (u, v) => pos(...L0, rl, u, v), [ox, oz] = at(2.1, 7.6), [vx, vz] = at(-3.4, 7.9); W.gente.push(
-    { n: 'L’ostessa', d: { race: 'umano', sex: 1, cls: 'popolano', pal: [0x5a3a34, 0x8a8070, 0x3a2a20, 0x6a6864, 0x7a6248, 0xffc070], seed: 14, sk: 2, hc: 3, hs: 5, bd: 0, fc: 2 }, x: ox, z: oz, ry: rl - .35, dice: ['Un letto costa poco. Chi scende di solito non torna a dormirci.', 'Il vino è cattivo, ma laggiù rimpiangerai anche questo.', 'Un boccale l’ho lasciato sul tavolo per ognuno. Guarda quanti ne ho dovuti lavare.'] },
+    { n: 'L’ostessa', vende: 'ostessa', da: 'dall’ostessa', d: { race: 'umano', sex: 1, cls: 'popolano', pal: [0x5a3a34, 0x8a8070, 0x3a2a20, 0x6a6864, 0x7a6248, 0xffc070], seed: 14, sk: 2, hc: 3, hs: 5, bd: 0, fc: 2 }, x: ox, z: oz, ry: rl - .35, dice: ['Un letto costa poco. Chi scende di solito non torna a dormirci.', 'Il vino è cattivo, ma laggiù rimpiangerai anche questo.', 'Un boccale l’ho lasciato sul tavolo per ognuno. Guarda quanti ne ho dovuti lavare.'] },
     { n: 'Il vecchio', d: { race: 'umano', sex: 0, cls: 'popolano', pal: [0x4a4438, 0x35302a, 0x3a2e24, 0x6a6864, 0x6a5a44, 0xffc070], seed: 19, sk: 1, hc: 8, hs: 0, bd: 3, fc: 3, st: 'staff', wp: 'staff' }, x: vx, z: vz, ry: rl + .5, dice: ['Quando ero ragazzo da quella scala saliva l’odore del pane. Poi quello della cera. Adesso non lo so dire.', 'Corri, se devi. Il fiato torna, le gambe no.', 'Le campane non le suona nessuno. Il campanaro è sceso undici anni fa.'] }); }
   W.cose.push({ k: 'grata', x: CHIESA[0], y: cy + SCALA.fondo, z: CHIESA[1] - 9.4, r: 2.4 });
+  // il forziere di chi scende: accanto al fuoco, dove la guaritrice lo vede
+  { const [x, z, a] = [11.9, 17.4, .55], y = W.h(x, z), g = W.geo(); g.push(x, y, z, a); cassa(g, 1); g.pop(); W.posa(g); const c = new BB.Geo(); c.gy = () => -9; coperchio(c, 1); W.pezzo(c, x - Math.sin(a) * .38, y + .575, z - Math.cos(a) * .38, a); W.O.metti([{ t: 0, x, z, hx: .7, hz: .45, a, y0: y - 1, y1: y + .95, vetro: 1 }]); W.cose.push({ k: 'banco', x, y, z, r: 2.4 }); }
   W.nascita = { x: 1.2, z: 40, yaw: Math.PI };
   // luce calda di ogni finestra e di ogni fuoco, anche lontano
   W.pianta = W.rileva(); W.lmI = .62; W.lmR = 1.25; W.lmB = .38;

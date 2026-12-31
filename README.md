@@ -1,6 +1,6 @@
 # Elerik
 
-Dungeon crawler d'azione nel browser. Un paese, una chiesa in rovina, cento livelli sotto terra. In fondo c'è Elerik.
+Dungeon crawler d'azione nel browser. Un paese, una chiesa in rovina, cento piani sotto terra. In fondo c'è Elerik.
 
 **Gioca:** https://dantelerario.github.io/elerik/
 
@@ -8,9 +8,11 @@ Serve un computer con tastiera, mouse e accelerazione grafica attiva. Dopo un ag
 
 ## A che punto è
 
-Si gioca da soli, dall'inizio alla fine del primo bioma. Nella chiesa di Malpasso, in fondo alla scala, si alza la grata con F e si scende: dieci livelli di cripte grandi 400 metri per lato, diversi a ogni discesa. In ogni livello un guardiano generato a caso tiene chiusa la scala successiva. Chi cade riparte dal primo livello; chi dorme in un rifugio salva la discesa e la riprende da lì.
+Si gioca da soli, dall'inizio alla fine del primo bioma. Si crea un personaggio, si sceglie la prima arma e si scende dalla chiesa di Malpasso: in fondo alla scala F alza la grata. Sotto ci sono dieci piani di cripte grandi 400 metri per lato, diversi a ogni discesa. In ogni piano un guardiano generato a caso tiene chiusa la scala successiva: la mappa e le crepe luminose nel pavimento dicono da che parte sta.
 
-Mancano ancora oggetti e corredi, la creazione del personaggio, il multigiocatore e gli altri 90 livelli.
+Non ci sono classi: le abilità vengono da ciò che si impugna e si indossa. Venti famiglie di armi, dagli spadoni ai bastoni magici, dagli archi alle bacchette; oggetti con sei colori e un livello; zaino, mercanti, un forziere personale. Chi cade perde ciò che ha addosso e nello zaino, e riparte dal primo piano. Chi dorme in un rifugio o nel sacco a pelo riprende da lì.
+
+Mancano il multigiocatore e gli altri 90 piani.
 
 ## Comandi
 
@@ -18,14 +20,19 @@ Mancano ancora oggetti e corredi, la creazione del personaggio, il multigiocator
 | --- | --- |
 | W A S D | Muoviti |
 | Mouse | Guarda e mira |
-| Clic sinistro, 1 | Attacca: tre colpi in catena, anche tenendo premuto |
+| Clic sinistro, 1 | Attacca, anche tenendo premuto |
 | Maiusc | Scatta, finché lo tieni. Gratis fuori dal combattimento, in combattimento consuma vigore |
 | V, clic destro | Schiva. Senza una direzione si rotola all'indietro |
 | Spazio | Salta |
-| 2 3 4 5, oppure Q E R T | Abilità dell'arma: giro di lama, carica, squarciaterra, sentenza |
+| 2 3 4 5, oppure Q E R T | Abilità delle armi |
+| 7 8 9, oppure Z X G | Abilità degli oggetti indossati |
 | 6, C | Cura |
-| M, Tab | Mappa grande |
-| F | Parla, usa |
+| 0, H | Pozione |
+| Tab, clic centrale | Cambia corredo d'armi |
+| I, B | Zaino |
+| K | Le tue abilità |
+| M | Mappa grande |
+| F | Raccogli, parla, usa |
 | Rotella | Distanza della visuale |
 | Esc | Pausa e opzioni |
 | F9 | Fotogrammi al secondo |

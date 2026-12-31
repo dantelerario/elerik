@@ -15,7 +15,7 @@ export const SPICCHI = [0, 65, 115, 180, 245, 295].map(a => a * Math.PI / 180);
 
 // proporzioni: scala, spalle, massa, torace, vita, bacino, testa
 // pelli e capelli veri, dal più chiaro al più scuro: chi crea il personaggio può comunque scegliere una tinta qualsiasi (d.skin, d.hair)
-export const PELLI = [0xe6bd9c, 0xdca07c, 0xc88a62, 0xb0704c, 0x8f5a3c, 0x7a4c34, 0x5e3a28, 0x47291d], CHIOME = [0x14100e, 0x2b1b14, 0x4a2e1c, 0x7a5228, 0xb8864a, 0xd8bc92, 0x8a3a16, 0xb8672a, 0x8c8884, 0xd8d6d2];
+export const PELLI = [0xe6bd9c, 0xdca07c, 0xc88a62, 0xb0704c, 0x8f5a3c, 0x7a5038, 0x5e4030, 0x463024], CHIOME = [0x14100e, 0x2b1b14, 0x4a2e1c, 0x7a5228, 0xb8864a, 0xd8bc92, 0x8a3a16, 0xb8672a, 0x8c8884, 0xd8d6d2];
 export const RACES = {
   umano: { s: 1, sh: 1.02, bu: 1, ch: 1.02, wa: 1, hi: 1, hd: 1.07, skins: PELLI, hairs: CHIOME, eye: 0x6a5a40 },
   snello: { s: 1, sh: .95, bu: .88, ch: .95, wa: .9, hi: .96, hd: 1.07, skins: PELLI, hairs: CHIOME, eye: 0x6a5a40 },

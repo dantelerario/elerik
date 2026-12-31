@@ -5,6 +5,7 @@ import { rng, hyp, lerp, angDiff } from './util.js';
 const p = (L, i) => L[i % L.length];
 // aspetto di un abitante: pochi modelli diversi per tipo, così si scolpiscono una volta sola
 export function aspetto(u) {
+  if (u.D.campione) { const b = aspetto({ id: u.id, tipo: u.tipo, D: {} }); return { ...b, sc: (b.sc || 1) * 1.24 }; }
   const v = u.id % 3, D = u.D; if (!D.capo) switch (u.tipo) {
     case 'scheletro': return { race: 'umano', corpo: 'ossa', wp: p(['spada.0', 'ascia.0', 'mazza.0'], v), tint: p([0x3a2e2a, 0x2c3430, 0x44342a], v), ...(v === 1 ? { arm: 1 } : 0) };
     case 'arciere': return { race: 'umano', corpo: 'ossa', wp: 'arcol.0', st: 'bow', tint: 0x2e3228, col: 0xa89c7c };
@@ -30,11 +31,12 @@ export class Creature {
   constructor(G) { this.G = G; this.A = new Map(); }
   async prepara(M, avanza) { const V = new Map(); for (const u of M.nem) { const d = aspetto(u); V.set(chiave(d), d); } for (const t of ['scheletro', 'arciere', 'ratto']) for (let i = 0; i < 3; i++) { const d = aspetto({ id: i, tipo: t, D: {} }); V.set(chiave(d), d); } await preload([...V.values()], avanza); }
   svuota() { for (const [, a] of this.A) a.dispose(); this.A.clear(); }
-  attore(u) { let a = this.A.get(u.id); if (!a) { const d = aspetto(u); a = new Actor(d, { seed: u.id % 17 + .3 }); a.rig.ruolo?.(u.tipo === 'adepto' ? 'caster' : 'melee'); a.u = u; this.G.scena.add(a.g); this.A.set(u.id, a); u.px = u.x; u.pz = u.z; u.py = u.y; u.pyaw = u.yaw; if (u.nasce) a.nasce = 1; } return a; }
+  attore(u) { let a = this.A.get(u.id); if (!a) { const d = aspetto(u); a = new Actor(d, { seed: u.id % 17 + .3 }); a.rig.ruolo?.(u.tipo === 'adepto' ? 'caster' : 'melee'); a.u = u; this.G.scena.add(a.g); this.A.set(u.id, a); u.px = u.x; u.pz = u.z; u.py = u.y; u.pyaw = u.yaw; if (u.nasce) a.nasce = 1; if (u.D.campione) a.oste(u.D.campione); } return a; }
   // k: frazione fra due passi delle regole
-  update(M, k, dt, cam) {
-    const G = this.G, f = G.io.pos; for (const u of M.nem) { const d = hyp(u.x, u.z, f.x, f.z); if (d > 58) { const a = this.A.get(u.id); if (a) { a.dispose(); this.A.delete(u.id); } continue; }
+  update(M, k, dt0, cam) {
+    const G = this.G, f = G.io.pos; for (const u of M.nem) { let dt = dt0; if (u.D.fantoccio) continue; const d = hyp(u.x, u.z, f.x, f.z); if (d > 58) { const a = this.A.get(u.id); if (a) { a.dispose(); this.A.delete(u.id); } continue; }
       const a = this.attore(u), r = a.rig, x = lerp(u.px ?? u.x, u.x, k), z = lerp(u.pz ?? u.z, u.z, k), y = lerp(u.py ?? u.y, u.y, k), yaw = (u.pyaw ?? u.yaw) + angDiff(u.pyaw ?? u.yaw, u.yaw) * k; let giu = u.morto > 8 ? (u.morto - 8) * .35 : 0; if (a.nasce > 0) { giu = a.nasce * 1.7; a.nasce = Math.max(0, a.nasce - dt * 1.1); if (dt > 0 && Math.random() < .5) G.fx.p(x + (Math.random() - .5), y + .1, z + (Math.random() - .5), 0, .9, 0, 0x4a4036, .5, .6, 1); }
+      if (a.gelo > 0 && (a.gelo -= dt) <= 0) a.oste(u.D.campione || ''); if (u.gelato > 0 && !u.morto) dt = 0;
       a.g.position.set(x, y - giu, z); a.g.rotation.y = yaw; r.war = !u.morto && u.stato === 'caccia' ? 1 : 0; const c = Math.cos(yaw), n = Math.sin(yaw), vx = u.morto || u.m ? 0 : u.vx, vz = u.morto || u.m ? 0 : u.vz; const cd = hyp(x, z, cam.x, cam.z); a.update(dt, vx * c - vz * n, vx * n + vz * c, cd / Math.max(1, a.sc * .8), true, 0);
       if (!u.morto && Math.hypot(vx, vz) > .8 && dt > 0) { u.pa = (u.pa || 0) + Math.hypot(vx, vz) * dt; if (u.pa > (u.D.capo ? 1.9 : u.D.v > 5 ? 1.5 : 1.5)) { u.pa = 0; const V = u.D.voce, s = G.snd; if (u.D.capo) { s.suona('passone', { x, y, z, v: .7, rif: 9 }); if (cd < 9) G.tele.scossa = Math.max(G.tele.scossa, .16); } else if (d < 22) s.suona(V === 'ossa' ? 'ossa_p' : 'step_s', { x, y, z, v: V === 'ossa' ? .8 : .5, rif: 4, r: V === 'bestia' ? 1.4 : 1 }); } }
       if (!u.morto && u.stato === 'caccia' && !u.D.capo && dt > 0 && Math.random() < dt * .05) this.voce(u, 'attesa'); }
@@ -55,7 +57,7 @@ export class Creature {
       case 'evoca': this.attore(u); fx.rise({ x: u.x, y: u.y, z: u.z }, 0xc8d060, 12, .7); break;
       case 'scosso': a?.rig.play('hit', .35); break; case 'stordito': a?.rig.play('stagger', .9); break;
       case 'rabbia': this.voce(u, 'rabbia'); a?.rig.play(a.rig.J ? 'cheer' : 'raise', 1.2); G.tele.scossa = .5; fx.burst({ x: u.x, y: u.y + 1.6, z: u.z }, 0xff5030, 30, 5, .3, .7); break;
-      case 'colpito': { const q = { x: u.x - Math.sin(e.a) * u.r * .6, y: u.y + Math.min(1.25, u.h * .62), z: u.z - Math.cos(e.a) * u.r * .6 }, dx = Math.sin(e.a), dz = Math.cos(e.a), V = u.D.voce; fx.impatto(q, 'fis', dx, dz, e.crit || e.m.forte, V === 'ossa' && u.D.sodo ? 1 : 0); if (V === 'ossa' || V === 'pietra') { for (let i = 0; i < 6; i++) fx.p(q.x, q.y, q.z, dx * 2 + (Math.random() - .5) * 4, 1 + Math.random() * 2.5, dz * 2 + (Math.random() - .5) * 4, V === 'ossa' ? OSSA : 0x7a746a, .07 + Math.random() * .06, .6, 3, -10, .6); s.suona(u.D.sodo ? 'piastra' : 'ossa_c', { ...q, v: .8 }); } else { fx.blood(q, dx, dz, e.crit ? 14 : 8); s.suona('carne', { ...q, v: .75 }); } if (e.crit) s.suona('critico', { ...q, v: .6 }); if (a) a.lampo = .12; break; }
+      case 'colpito': { if (u.D.fantoccio) break; const q = { x: u.x - Math.sin(e.a) * u.r * .6, y: u.y + Math.min(1.25, u.h * .62), z: u.z - Math.cos(e.a) * u.r * .6 }, dx = Math.sin(e.a), dz = Math.cos(e.a), V = u.D.voce; fx.impatto(q, e.zona ? 'fis' : e.el || 'fis', dx, dz, e.crit || e.m.forte, V === 'ossa' && u.D.sodo ? 1 : 0); if (V === 'ossa' || V === 'pietra') { for (let i = 0; i < 6; i++) fx.p(q.x, q.y, q.z, dx * 2 + (Math.random() - .5) * 4, 1 + Math.random() * 2.5, dz * 2 + (Math.random() - .5) * 4, V === 'ossa' ? OSSA : 0x7a746a, .07 + Math.random() * .06, .6, 3, -10, .6); s.suona(u.D.sodo ? 'piastra' : 'ossa_c', { ...q, v: .8 }); } else { fx.blood(q, dx, dz, e.crit ? 14 : 8); s.suona('carne', { ...q, v: .75 }); } if (e.crit) s.suona('critico', { ...q, v: .6 }); if (a) a.lampo = .12; break; }
       case 'morto': { this.voce(u, 'morto'); if (a) { const J = a.rig.J; a.rig.play(J ? p(['death', 'deathB', 'deathK'], u.id) : 'death', J ? .95 : .8, { hold: 1 }); a.oste(''); } if (u.D.voce === 'ossa') for (let i = 0; i < 12; i++) fx.p(u.x, u.y + 1, u.z, (Math.random() - .5) * 4 + Math.sin(e.a) * 2, 1 + Math.random() * 3, (Math.random() - .5) * 4 + Math.cos(e.a) * 2, OSSA, .09, .8, 3, -10, .5); if (u.D.capo) { s.suona('cade_boss', { ...at, v: 1.1, rif: 18 }); G.tele.scossa = .7; } break; }
     }
   }

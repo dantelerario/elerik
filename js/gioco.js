@@ -17,24 +17,28 @@ import { Mischia } from './nemici.js';
 import { Creature } from './creature.js';
 import { Segni } from './segni.js';
 import { Mappa } from './mappa.js';
+import { Effetti } from './effetti.js';
+import { Bottino } from './bottino.js';
+import { Finestre, banco } from './finestre.js';
+import * as eroi from './eroi.js';
+import { conta, kitDi, potere, nomeDi, COLORI } from './oggetti.js';
+import { attesa } from './mosse.js';
+import { posaDi, ARMI } from './armi.js';
 import * as partita from './partita.js';
 import { PASSO } from './moto.js';
 import { clamp, damp, hyp, angDiff } from './util.js';
 import { Tx } from './lingua.js';
 
 const CHIAVE = 'elerik:opzioni';
-// chi si vede entrando: per ora si sceglie solo fra uomo e donna, il resto arriva con la creazione del personaggio
-export const ASPETTI = [
-  { race: 'umano', sex: 0, cls: 'disceso', seed: 4, sk: 2, hc: 1, hs: 1, bd: 1, fc: 1, st: 'two', wp: 'spadone.1' },
-  { race: 'umano', sex: 1, cls: 'disceso', seed: 4, sk: 1, hc: 6, hs: 3, bd: 0, fc: 0, st: 'two', wp: 'spadone.1' },
-];
+// in paese ci si allena sui fantocci con le stesse regole di sotto
+const PAGLIA = { n: Tx('Fantoccio'), fantoccio: 1, vita: 1e6, v: 0, r: .34, h: 1.8, vista: 0, pausa: [9, 9], mosse: [], voce: '' };
 
 export class Gioco {
   constructor(cv) {
     this.cv = cv; this.r = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance', stencil: false });
     this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFSoftShadowMap; ombreLeggere(this.r); this.r.info.autoReset = false; this.r.toneMapping = THREE.NoToneMapping;
     this.opt = { q: 2, man: 0, gr: 0, sens: 1, sesso: 0, fps: 0, vm: .6, ve: .8, ...this.leggi() }; this.stato = 'carico'; this.pausa = false; this.tempo = 0; this.resto = 0; this.attese = [];
-    this.post = new Post(this.r); this.env = new Env(this.r, this.post); this.tele = new Telecamera(); this.mis = new Misura(this); this.snd = new Suoni(this); this.hud = new Hud(this); this.com = new Comandi(cv, this); this.creature = new Creature(this); this.segni = new Segni(); this.mappa = new Mappa(document.getElementById('mappa')); this.dolore = 0;
+    this.post = new Post(this.r); this.env = new Env(this.r, this.post); this.tele = new Telecamera(); this.mis = new Misura(this); this.snd = new Suoni(this); this.hud = new Hud(this); this.com = new Comandi(cv, this); this.creature = new Creature(this); this.eff = new Effetti(this); this.bott = new Bottino(this); this.fin = new Finestre(this); this.libro = eroi.leggi(); this.eroe = null; this.merci = {}; addEventListener('pagehide', () => this.registra(1)); document.addEventListener('visibilitychange', () => document.hidden && this.registra(1)); this.segni = new Segni(); this.mappa = new Mappa(document.getElementById('mappa')); this.dolore = 0;
     if (!this.opt.man) [this.opt.q, this.scala] = this.gradini()[this.opt.gr] || [2, 1]; this.taglia(); addEventListener('resize', () => this.taglia());
   }
   leggi() { try { return JSON.parse(localStorage.getItem(CHIAVE)) || {}; } catch { return {}; } }
@@ -62,7 +66,7 @@ export class Gioco {
   async avvia() {
     let n = 0; const H = this.hud; H.carico(Tx('Si scava'), .04); await Promise.all([initPool(), loadTextures('tex/', () => H.carico(null, .05 + .1 * ++n)), loadLeaves()]);
     const W = this.mondo = await paese((t, k) => { H.carico(Tx(t), .25 + k * .6); return new Promise(r => setTimeout(r, 16)); }, this.opt.q);
-    this.fx = new FX(); Object.assign(this.env.day, { fix: 20.35, calm: 1, wx: 'sereno' }); this.casa = W; this.scena = W.scena = this.nuovaScena(W); this.io = new Giocatore(ASPETTI[this.opt.sesso], this); this.abita(W);
+    this.fx = new FX(); Object.assign(this.env.day, { fix: 20.35, calm: 1, wx: 'sereno' }); this.casa = W; this.scena = W.scena = this.nuovaScena(W); this.eroe = this.libro.L.find(h => h.id === this.libro.ultimo) || this.libro.L[0] || null; this.io = new Giocatore(eroi.aspettoDi(this.eroe || eroi.nuovo('', eroi.casoAspetto(), 0)), this); this.abita(W);
     this.gente = W.gente.map(p => { const a = new Actor(p.d, { seed: p.d.seed }), y = W.O.suolo(p.x, p.z, W.h(p.x, p.z) + .8); a.g.position.set(p.x, y, p.z); a.g.rotation.y = p.ry; a.rig.ruolo(p.ruolo || 'folk'); this.scena.add(a.g); W.O.metti([{ t: 1, x: p.x, z: p.z, r: .32, y0: y - .5, y1: y + 1.8, tronco: 1, vetro: 1 }]); W.cose.push({ k: 'persona', x: p.x, y, z: p.z, r: 2.6, p }); return { p, a, t: Math.random() }; });
     H.carico(Tx('Qualcuno aspetta alla porta'), .9); await preload([this.io.d, ...W.gente.map(p => p.d)], k => H.carico(null, .9 + .1 * k));
     this.titolo(); this.giro(performance.now());
@@ -70,20 +74,42 @@ export class Gioco {
   nuovaScena(W) { const s = new THREE.Scene(); s.fog = new THREE.Fog(0); s.add(W.g); return s; }
   // si passa in un altro luogo: scena, luci, suoni ed effetti lo seguono
   abita(W) {
-    this.mondo = W; this.scena = W.scena; this.scena.add(this.fx.g, this.segni.g, this.io.a.g); this.env.set(this.scena, W); this.fx.suolo(W); this.attese = []; this.cosa = null; this.creature.svuota(); this.segni.svuota(); const sotto = !!W.L; this.snd.ambiente(sotto ? 'cripta' : 'paese'); this.mappa.entra(W.L || null, this.disc?.visto); this.hud.sotto(sotto); this.taglia();
+    this.mondo = W; this.scena = W.scena; this.scena.add(this.fx.g, this.segni.g, this.io.a.g, this.eff.g, this.bott.g); this.env.set(this.scena, W); this.fx.suolo(W); this.attese = []; this.cosa = null; this.creature.svuota(); this.segni.svuota(); this.eff.svuota(); this.bott.svuota(); const sotto = !!W.L; this.snd.ambiente(sotto ? 'cripta' : 'paese'); this.mappa.entra(W.L || null, this.disc?.visto); this.hud.sotto(sotto); this.taglia();
   }
-  libera(W) { if (!W || W === this.casa) return; W.scena.traverse(o => { if (o.isMesh && !o.isSkinnedMesh && o.geometry && !this.fx.g.getObjectById(o.id) && !this.segni.g.getObjectById(o.id) && o !== this.env.sky) o.geometry.dispose(); }); }
+  libera(W) { if (!W || W === this.casa) return; W.scena.traverse(o => { if (o.isMesh && !o.isSkinnedMesh && o.geometry && !this.fx.g.getObjectById(o.id) && !this.segni.g.getObjectById(o.id) && !this.eff.g.getObjectById(o.id) && !this.bott.g.getObjectById(o.id) && o !== this.env.sky) o.geometry.dispose(); }); }
 
   // schermata iniziale: chi scenderà, davanti alla chiesa
-  titolo() { this.stato = 'titolo'; this.pausa = false; if (this.mondo !== this.casa) { const v = this.mondo; this.mischia = null; this.disc = null; this.abita(this.casa); this.libera(v); } this.ristora(); this.snd.musica('malpasso'); const W = this.mondo, x = -1.25, z = -20; this.io.metti(x, W.O.suolo(x, z, 99), z, .5); this.hud.titolo(partita.legge()); }
-  aspetto(s) { this.opt.sesso = s; this.io.corpo(ASPETTI[s]); this.scrivi(); }
-  // vita e forza di chi non è in discesa
-  ristora() { const s = this.io.s; s.vitaMax = s.vita = 1000; s.forza = 100; s.morto = 0; this.io.at.rec.fill(0); this.dolore = 0; }
+  titolo() {
+    this.registra(1); this.stato = 'titolo'; this.pausa = false; if (this.mondo !== this.casa) { const v = this.mondo; this.disc = null; this.abita(this.casa); this.libera(v); } this.disc = null; this.mischia = null; this.ristora(); this.snd.musica('malpasso'); const W = this.mondo, x = -1.25, z = -20; this.io.metti(x, W.O.suolo(x, z, 99), z, .5);
+    if (!this.libro.L.length) return this.nuovoEroe(); if (!this.eroe) this.eroe = this.libro.L[0]; this.rivesti(); this.hud.titolo(this.libro.L, this.eroe);
+  }
+  scegli(h) { this.eroe = h; this.libro.ultimo = h.id; this.rivesti(); }
+  nuovoEroe() { const torna = this.libro.L.length ? () => this.titolo() : null; this.fin.crea(h => { this.libro.L.push(h); this.scegli(h); this.registra(1); this.entra(); }, torna); }
+  elimina(h) { this.libro.L = this.libro.L.filter(q => q !== h); if (this.eroe === h) this.eroe = null; eroi.scrivi(this.libro); this.titolo(); }
+  mostra(h) { this.io.corpo(eroi.aspettoDi(h), ARMI[h.E.dx.f].ruolo); }
+  // i personaggi si salvano da soli: subito se conta, altrimenti ogni pochi secondi
+  registra(subito) { if (subito || this.sporco) { this.sporco = 0; if (this.eroe && this.libro.L.length) eroi.scrivi(this.libro); } }
+  // ciò che si indossa diventa numeri, abilità e aspetto
+  rivesti() {
+    const h = this.eroe, io = this.io, s = io.s; if (!h) return; const S = this.stat = conta(h.E, h.w, h.lv), K = kitDi(h.E, h.w, h.doni), q = s.vitaMax ? s.vita / s.vitaMax : 1; Object.assign(s, S, { el: K.el, elS: K.elS || K.el, schiena: K.schiena, vita: Math.max(s.morto ? 0 : 1, Math.round(Math.min(1, q || 0) * S.vitaMax)) }); io.at.kit = K; io.at.ric = S.ricarica; const D = h.E[h.w ? 'dx2' : 'dx']; io.corpo(eroi.aspettoDi(h), ARMI[D?.f]?.ruolo || 'melee'); this.hud.barra(1); }
+  ristora() { const s = this.io.s; s.morto = 0; s.vitaMax ||= 1000; s.vita = s.vitaMax; this.io.at.rec = {}; this.dolore = 0; }
   entra() { this.hud.velo(1); this.snd.suona('ok'); this.snd.suona('campana', { v: .5, dopo: .9 }); setTimeout(() => this.inPaese(), 420); this.com.prendi(); }
   inPaese(da) {
-    const v = this.mondo; if (v !== this.casa) { this.mischia = null; this.abita(this.casa); this.libera(v); } this.disc = null; const W = this.casa, n = da === 'scala' ? { x: 0, z: -35.5, yaw: 0 } : W.nascita; this.ristora(); W.chiudi?.(); this.io.metti(n.x, W.O.suolo(n.x, n.z, 99), n.z, n.yaw); Object.assign(this.tele, { yaw: n.yaw, pitch: .12, f: null, D: this.tele.distV }); this.stato = 'gioco'; this.resto = 0; this.snd.musica('malpasso'); this.hud.gioco(); this.hud.luogo(W.Z.n, Tx('L’ultima porta prima di scendere')); this.hud.velo(0);
+    const v = this.mondo; if (v !== this.casa) { this.mischia = null; this.disc = null; this.abita(this.casa); this.libera(v); } this.disc = null; const h = this.eroe, W = this.casa, n = da === 'scala' ? { x: 0, z: -35.5, yaw: 0 } : W.nascita; h.disc = null; this.rivesti(); this.ristora(); W.chiudi?.(); this.io.metti(n.x, W.O.suolo(n.x, n.z, 99), n.z, n.yaw); this.palestra(); this.merci = {}; Object.assign(this.tele, { yaw: n.yaw, pitch: .12, f: null, D: this.tele.distV, volta: null, ferma: null }); this.stato = 'gioco'; this.resto = 0; this.snd.musica('malpasso'); this.hud.sotto(false); this.hud.gioco(); this.hud.luogo(W.Z.n, Tx('L’ultima porta prima di scendere')); this.hud.velo(0); if (!h.avviato) { h.avviato = 1; this.dopo(() => this.hud.dice('', Tx('I fantocci qui davanti servono a provare le armi. Con I apri lo zaino, con K leggi le tue abilità. Fabbro, guaritrice e ostessa comprano e vendono.'), 1), 5.5); } this.registra(1);
   }
-  ferma(si) { if (this.stato !== 'gioco' || this.pausa === si || this.io.s.morto || this.viaggio) return; this.snd.suona(si ? 'pagina' : 'ok', { v: .7 }); this.pausa = si; this.com.giuS.clear(); if (si) { this.com.libera(); this.hud.pausa(!!this.disc); } else { this.hud.gioco(); this.com.prendi(); } }
+  palestra() { const W = this.casa, M = this.mischia = new Mischia({ seme: 1, gruppi: [], quota: (x, z) => W.h(x, z) }, W.O, 1); for (const q of W.cose) if (q.k === 'fantoccio') { const u = M.nuovo('fantoccio', PAGLIA, q.x, q.z, 0, -1, 'f'); u.y = q.y; u.q = q; } M.entra(this.io.s); }
+  merce(chi) { return this.merci[chi] ||= banco(chi, this.eroe.fondo, Math.floor(Math.random() * 1e9)); }
+  // finestre: il gioco da soli si ferma e la telecamera gira davanti
+  finestra(k, q = null) { if (this.stato !== 'gioco' || this.viaggio || this.io.s.morto) return; if (this.fin.k) { if (this.fin.k === k || k === 'zaino') return this.chiudi(); } else if (this.pausa) return; if (q && !this.fin.k) { const s = this.io.s; s.yaw += Math.PI; this.io.p.yaw = s.yaw; this.tele.volta = null; } this.pausa = true; this.com.giuS.clear(); this.fin.apri(k, q); this.com.libera(); this.tele.ferma = 1; this.hud.grande(false); $h().hidden = true; }
+  chiudi() { if (!this.fin.k) return; this.fin.chiudi(); this.tele.ferma = null; this.tele.f = null; this.pausa = false; this.hud.gioco(); this.com.prendi(); this.registra(1); }
+  // cambia coppia di armi: in mezzo alla mischia serve un respiro
+  scambia() { const h = this.eroe, s = this.io.s, b = h.w ? '' : '2'; if (s.morto) return; if (!h.E['dx' + b] && !h.E['sx' + b]) return this.hud.avviso(Tx('Il secondo corredo è vuoto')); if (this.scambioT > this.tempo) return; this.scambioT = this.tempo + (s.guardia > 0 ? 4 : .4); this.io.at.m = null; s.freno = 1; s.slancio = null; h.w ^= 1; this.snd.suona('equip', { v: .9 }); this.rivesti(); this.sporco = 1; }
+  bevi(f) {
+    const h = this.eroe, s = this.io.s; if (s.morto) return; if (f === 'sacco') return this.stendi(); if (!eroi.quanti(h, f)) return this.hud.avviso(f === 'pozione' ? Tx('Non hai pozioni') : Tx('Non ne hai')); if (f === 'pozione') { if (this.sorsoT > this.tempo) return; if (s.vita >= s.vitaMax) return this.hud.avviso(Tx('Sei già in piena salute')); this.sorsoT = this.tempo + 12; s.sorso = { v: s.vitaMax * .5 / 3, t: 3 }; } else if (f === 'furore') { s.furie = (s.furie || []).filter(q => q.id !== 'furore'); s.furie.push({ id: 'furore', t: 30, T: 30, forza: 1.2 }); } else if (f === 'scorza') s.scudo = { v: s.vitaMax * .4, t: 20, T: 20 };
+    eroi.consuma(h, f); this.snd.suona('sorso', { v: 1 }); this.io.a.rig.play('drink', .9); this.sporco = 1;
+  }
+  stendi() { const s = this.io.s; if (!this.disc) return this.hud.dice('', Tx('Qui c’è una locanda. Il sacco a pelo serve laggiù.'), 1); if (this.mischia.vivi.some(u => !u.morto && (u.stato === 'caccia' && hyp(u.x, u.z, s.x, s.z) < 30 || hyp(u.x, u.z, s.x, s.z) < 9))) return this.hud.dice('', Tx('C’è qualcuno troppo vicino per dormire.'), 1); eroi.consuma(this.eroe, 'sacco'); this.salvaQui(); }
+  ferma(si) { if (this.stato !== 'gioco' || this.fin.k || this.pausa === si || this.io.s.morto || this.viaggio) return; this.snd.suona(si ? 'pagina' : 'ok', { v: .7 }); this.pausa = si; this.com.giuS.clear(); if (si) { this.com.libera(); this.hud.pausa(!!this.disc); } else { this.hud.gioco(); this.com.prendi(); } }
 
   // ---------- la discesa ----------
   // d: una discesa (partita.js); si costruisce il suo livello e ci si entra
@@ -92,15 +118,15 @@ export class Gioco {
     try {
       const avanza = (t, k) => { H.carico(t && Tx(t), k); return new Promise(r => setTimeout(r, 16)); }; await avanza('Si scava', .05); const L = new Livello(d.seme, d.piano), W = await cripta(L, avanza); W.scena = this.nuovaScena(W); const M = new Mischia(L, W.O, d.piano, { morti: d.morti }); await this.creature.prepara(M, k => H.carico(Tx('Qualcosa si muove, là sotto'), .82 + .16 * k));
       this.disc = d; this.abita(W); if (prima !== this.casa) this.libera(prima); this.mischia = M; if (M.cadutoCapo) this.apri(true);
-      const p = d.dove || L.nascita, o = this.io, v = s.vita, f = d.vita; o.metti(p.x, W.O.suolo(p.x, p.z, L.quota(p.x, p.z) + .5), p.z, p.yaw); o.s.vitaMax = partita.vitaMax(d.segni); o.s.forza = partita.forza(d.segni); o.s.vita = Math.min(o.s.vitaMax, f ?? (d.piano > 1 ? v : 1e9)); M.entra(o.s); d.dove = null; d.vita = null;
-      const c = this.cose(L); W.cose = c; Object.assign(this.tele, { yaw: p.yaw, pitch: .12, f: null, D: this.tele.distV }); this.stato = 'gioco'; this.resto = 0; this.pausa = false; partita.cancella();
-      H.gioco(); H.velo(1); H.fineCarico(); setTimeout(() => H.velo(0), 60); this.snd.suona('sotto', { v: .8, dopo: .3 }); this.snd.musica('cripte'); H.luogo(Tx`Livello ${d.piano}`, ripresa ? Tx('Il fuoco è ancora acceso') : W.Z.n); if (d.piano === 1 && !ripresa) this.dopo(() => H.dice('', Tx('Il pavimento è crepato, e da sotto sale luce. Le crepe corrono verso il guardiano: è lui che tiene chiusa la scala.'), 1), 6);
+      const p = d.dove || L.nascita, o = this.io, v = s.vita, f = d.vita; o.metti(p.x, W.O.suolo(p.x, p.z, L.quota(p.x, p.z) + .5), p.z, p.yaw); this.rivesti(); o.s.vita = Math.round(f != null ? f * o.s.vitaMax : d.piano > 1 ? v : o.s.vitaMax); M.entra(o.s); this.eroe.fondo = Math.max(this.eroe.fondo, d.piano); this.eroe.disc = null; M.forzieri.forEach((q, i) => { if (q.aperto) { const c = W.coperchi[i]; c.rotation.order = 'YXZ'; c.rotation.x = -1.7; } }); d.dove = null; d.vita = null;
+      const c = this.cose(L); W.cose = c; Object.assign(this.tele, { yaw: p.yaw, pitch: .12, f: null, D: this.tele.distV }); this.stato = 'gioco'; this.resto = 0; this.pausa = false; this.registra(1);
+      H.gioco(); H.velo(1); H.fineCarico(); setTimeout(() => H.velo(0), 60); this.snd.suona('sotto', { v: .8, dopo: .3 }); this.snd.musica('cripte'); H.luogo(Tx`Piano ${d.piano}`, ripresa ? Tx('Il fuoco è ancora acceso') : W.Z.n); if (d.piano === 1 && !ripresa) this.dopo(() => H.dice('', Tx('Il pavimento è crepato, e da sotto sale luce. Le crepe corrono verso il guardiano: è lui che tiene chiusa la scala.'), 1), 6);
     } catch (e) { console.error(e); H.fineCarico(); this.inPaese(); throw e; } finally { this.viaggio = false; }
   }
   cose(L) { const [a, b] = L.salita.c[2], o = [{ k: 'risalita', x: L.x(a), y: L.quota(L.x(a), L.x(b)), z: L.x(b), r: 3.2 }]; for (const R of L.rifugi || []) o.push({ k: 'rifugio', x: R.x, y: R.y, z: R.z, r: 3.4 }); { const [i, j] = L.discesa.c[0]; o.push({ k: 'grataGiu', x: L.grata.x, y: L.stanze[1].y, z: L.grata.z, r: 3.4 }); void i; void j; } return o; }
   // la grata della discesa sale quando il guardiano è caduto
   apri(subito) { const g = this.mondo.grata; if (!g || g.su) return; g.su = subito ? 1 : .001; this.mondo.O.togli(g.o); if (!subito) this.snd.suona('grata', { x: g.o.x, y: g.y + 2, z: g.o.z, v: 1.1, rif: 16 }); }
-  salvaQui() { const d = this.disc, s = this.io.s; const ok = partita.salva({ ...d, morti: this.caduti(), visto: [...this.mappa.v], vita: s.vita, dove: { x: s.x, z: s.z, yaw: this.tele.yaw } }); this.snd.suona('cura', { v: .8 }); if (!ok) return this.hud.dice('', Tx('Il browser non permette di salvare. Se esci, la discesa si perde.')); this.hud.velo(1); setTimeout(() => { this.com.libera(); this.titolo(); this.hud.velo(0); }, 450); }
+  salvaQui() { const d = this.disc, s = this.io.s, h = this.eroe; h.disc = { ...d, morti: this.caduti(), visto: [...this.mappa.v], vita: s.vita / s.vitaMax, dove: { x: s.x, z: s.z, yaw: this.tele.yaw } }; this.snd.suona('cura', { v: .8 }); if (!eroi.scrivi(this.libro)) return this.hud.dice('', Tx('Il browser non permette di salvare. Se esci, la discesa si perde.'), 1); this.disc = null; this.hud.velo(1); this.stato = 'attesa'; setTimeout(() => { this.com.libera(); this.titolo(); this.hud.velo(0); }, 450); }
   caduti() { return [...new Set(this.disc.morti)]; }
 
   giro(t) {
@@ -109,38 +135,47 @@ export class Gioco {
   }
   // un passo delle regole: sempre lo stesso tempo, così il risultato non dipende dallo schermo
   passo() {
-    const C = this.com, c = C.verso(this.tele.yaw); this.tempo += PASSO; c.corre = C.giu('corre'); c.salta = C.colto('salta'); c.schiva = C.colto('schiva'); c.attacca = C.colto('attacca') || C.giu('attacca'); C.passo(PASSO);
-    c.chiede = 0; for (let k = 2; k < 7; k++) if (C.colto('ab' + k)) c.chiede = k; const M = this.mischia; if (M) for (const u of M.vivi || []) { u.px = u.x; u.py = u.y; u.pz = u.z; u.pyaw = u.yaw; }
-    this.io.passo(c, this, PASSO); if (M) { M.passo(PASSO); const E = M.ev; M.ev = []; for (const e of E) this.evento(e); this.luoghi(); } else if (this.casa.soglia?.(this.io.s) && !this.viaggio) this.scendi(partita.nuova()); this.vicino(); if (C.colto('usa') && this.cosa) this.usa(this.cosa);
+    const C = this.com, c = C.verso(this.tele.yaw); this.tempo += PASSO; c.corre = C.giu('corre'); c.salta = C.colto('salta'); c.schiva = C.colto('schiva'); c.attacca = C.colto('attacca') || C.giu('attacca'); if (this.fin.k) return; C.passo(PASSO);
+    c.chiede = 0; for (let k = 2; k < 10; k++) if (C.colto('ab' + k)) { c.chiede = k; if (attesa(this.io.at, k) > .5) this.hud.nega(k); } if (C.colto('sorso')) this.bevi('pozione'); if (C.colto('scambia')) this.scambia(); this.mira(); const M = this.mischia; if (M) for (const u of M.vivi || []) { u.px = u.x; u.py = u.y; u.pz = u.z; u.pyaw = u.yaw; }
+    this.io.passo(c, this, PASSO); if (M) { M.passo(PASSO); const E = M.ev; M.ev = []; for (const e of E) this.evento(e); if (this.disc) this.luoghi(); else if (this.casa.soglia?.(this.io.s) && !this.viaggio) this.scendi(partita.nuova()); }  this.vicino(); if (C.colto('usa') && this.cosa) this.usa(this.cosa);
     for (const f of this.mondo.cose) if (f.m && (f.a || f.v)) { f.v += (-130 * f.a - 6.5 * f.v) * PASSO; f.a += f.v * PASSO; if (Math.abs(f.a) + Math.abs(f.v) < 2e-3) f.a = f.v = 0; }
+  }
+  // dove si mira: il primo nemico sulla linea del mirino, oppure il punto del muro o del pavimento
+  mira() {
+    const T = this.tele, s = this.io.s, c = T.cam.position, cp = Math.cos(T.pitch), dx = Math.sin(T.yaw) * cp, dy = -Math.sin(T.pitch), dz = Math.cos(T.yaw) * cp, a = T.D * .9, ox = c.x + dx * a, oy = c.y + dy * a, oz = c.z + dz * a; let L = this.mondo.O.raggio(ox, oy, oz, dx, dy, dz, 60), u0 = null, v0 = 1e9;
+    for (const u of this.mischia.bersagli()) { const hc = u.h * .55, t = (u.x - ox) * dx + (u.y + hc - oy) * dy + (u.z - oz) * dz; if (t < .3 || t > L + u.r + .3) continue; const x = ox + dx * t, y = oy + dy * t, z = oz + dz * t, d = hyp(x, z, u.x, u.z) - u.r, tol = .16 + t * .016; if (d > tol || y < u.y - tol || y > u.y + u.h + tol) continue; const v = t + Math.max(0, d) * 9; if (v < v0) { v0 = v; u0 = u; this._t = t; } }
+    if (u0) L = Math.min(L, this._t); s.punto = { x: ox + dx * L, y: oy + dy * L, z: oz + dz * L }; s.preso = u0;
   }
   // ciò che è successo nella mischia in questo passo
   evento(e) {
-    const s = this.snd, io = this.io, mio = e.s === io.s; this.creature.evento(e); switch (e.k) {
+    const s = this.snd, io = this.io, mio = e.s === io.s; this.eff.evento(e); if (!e.u?.D?.fantoccio) this.creature.evento(e); switch (e.k) {
       case 'desto': if (e.u.D.capo && this.snd.nome !== 'guardiano') { s.suona('desto', { v: 1 }); s.musica('guardiano'); this.hud.capo(e.u); } break;
-      case 'colpito': this.hud.numero(e.u, e.d, e.crit); this.hud.bersaglio(e.u); break;
+      case 'colpito': this.hud.numero(e.u, e.d, e.crit); if (e.u.q) { this.urta(e.u.q, io.s, e.m, e.el); break; } this.hud.bersaglio(e.u); break;
+      case 'esperienza': if (mio) { const n = eroi.impara(this.eroe, e.v); this.sporco = 1; if (n) { this.rivesti(); io.s.vita = io.s.vitaMax; s.suona('level', { v: 1 }); this.hud.luogo(Tx`Livello ${this.eroe.lv}`, Tx('Sei più forte, e di nuovo intero')); this.fx.rise({ x: io.s.x, y: io.s.y, z: io.s.z }, 0xffe080, 60, .8, { h: 2.4 }); this.fx.ring({ x: io.s.x, y: io.s.y + .1, z: io.s.z }, 4, 0xffe080, .9); this.env.pulse({ x: io.s.x, y: io.s.y + 1.5, z: io.s.z }, 0xffe080, 9, .9); } } break;
+      case 'cade': { const q = e.b.og?.q ?? 0; if (q > 2) this.dopo(() => { s.suona('raro', { x: e.b.x, y: e.b.y, z: e.b.z, v: q > 3 ? 1.1 : .6, r: [1, 1, 1, 1, .84, .7][q], rif: 14 }); if (q > 4) s.suona('campana', { v: .5, r: 1.5 }); }, .3); break; }
+      case 'forziere': { const c = this.mondo.coperchi?.[e.f.i]; this.disc.morti.push('f' + e.f.i); s.suona('forziere', { v: 1 }); if (c) { c.rotation.order = 'YXZ'; this.apro = [...(this.apro || []).filter(q => q.c !== c), { c, t: 0 }]; } for (let i = 0; i < 20; i++) this.fx.p(e.f.x + (Math.random() - .5), e.f.y + .6, e.f.z + (Math.random() - .5), 0, .8 + Math.random() * 1.4, 0, 0xffe090, .14, 1, 0); this.env.pulse({ x: e.f.x, y: e.f.y + 1.2, z: e.f.z }, 0xffd070, 5, .8); break; }
       case 'ferito': if (mio) { io.ferito(e); this.dolore = Math.min(1, this.dolore + .35 + e.d / io.s.vitaMax * 2); this.tele.scossa = Math.max(this.tele.scossa, .3 + e.d / io.s.vitaMax * 1.6); } break;
       case 'schivato': if (mio && !(this.schivT > this.tempo)) { this.schivT = this.tempo + .5; this.hud.avviso(Tx('Schivato')); s.suona('swing', { v: .5, r: 1.3 }); } break;
       case 'morto': if (e.u.nome !== 'servo') this.disc.morti.push(e.u.nome); break;
       case 'globo': s.suona('heal', { v: .7 }); this.fx.rise({ x: io.s.x, y: io.s.y, z: io.s.z }, 0xff5040, 10, .5); break;
-      case 'capoCaduto': this.disc.segni++; io.s.vitaMax = partita.vitaMax(this.disc.segni); io.s.forza = partita.forza(this.disc.segni); s.musica(null); s.suona('vinto', { v: 1, dopo: 1.2 }); this.hud.capo(null); this.dopo(() => { this.apri(); this.hud.luogo(Tx('La grata si alza'), Tx`${e.u.D.n} è caduto. Senti il suo peso nelle braccia: sei più forte.`); this.dopo(() => s.musica('cripte'), 7); }, 2.6); break;
+      case 'capoCaduto': s.musica(null); s.suona('vinto', { v: 1, dopo: 1.2 }); this.hud.capo(null); this.dopo(() => { this.apri(); this.hud.luogo(Tx('La grata si alza'), Tx`${e.u.D.n} è caduto. La scala è libera.`); this.dopo(() => s.musica('cripte'), 7); }, 2.6); break;
       case 'caduto': if (mio) this.muori(e.da); break;
     }
   }
-  muori(da) { const io = this.io; io.a.rig.play('deathB', 1.1); this.snd.suona(io.d.sex ? 'dief' : 'die', { v: .9 }); this.snd.musica(null); this.snd.suona('campana', { v: .7, r: .7, dopo: 1.2 }); const p = this.disc.piano; partita.cancella(); this.hud.capo(null); this.dopo(() => { this.com.libera(); this.hud.morte(p, da?.D?.n); }, 2.2); }
+  muori(da) { const io = this.io, h = this.eroe; io.a.rig.play('deathB', 1.1); this.snd.suona(io.d.sex ? 'dief' : 'die', { v: .9 }); this.snd.musica(null); this.snd.suona('campana', { v: .7, r: .7, dopo: 1.2 }); const p = this.disc.piano, persi = [...Object.values(h.E), ...h.Z].filter(o => o && o.t !== 'uso' && o.t !== 'roba').sort((a, b) => b.q - a.q || potere(b) - potere(a)).slice(0, 5); eroi.perdi(h); this.registra(1); this.hud.capo(null); this.dopo(() => { this.com.libera(); this.hud.morte(p, da?.D?.n, persi.map(o => ({ n: nomeDi(o), c: COLORI[o.q].c }))); }, 2.2); }
   // rifugi: il fuoco cura e tiene fuori chi insegue; in fondo alla scala si scende
   luoghi() {
     const L = this.mondo.L, s = this.io.s, c = L.casella(L.i(s.x), L.i(s.z)); if (s.morto) return; if (c?.R?.k === 'rifugio') { this.goccia = (this.goccia || 0) + s.vitaMax * .07 * PASSO; if (this.goccia > 1) { s.vita = Math.min(s.vitaMax, s.vita + Math.floor(this.goccia)); this.goccia %= 1; } for (const u of this.mischia.vivi) if (u.stato === 'caccia') { u.stato = 'torna'; u.chi = null; u.m = null; } if (!this.alFuoco) { this.alFuoco = 1; this.hud.luogo(Tx('Rifugio'), Tx('Qui non ti seguono. Il fuoco rimette in piedi.')); } } else this.alFuoco = 0;
-    if (c && c.p === L.discesa && c.k >= 2 && !this.viaggio) { const d = this.disc; if (d.piano >= 10) { if (!this.detto) { this.detto = 1; this.hud.dice('', Tx('Da qui in giù la scala è crollata. Il resto del pozzo si apre con le prossime versioni.')); } return; } this.scendi({ ...d, piano: d.piano + 1, morti: [], visto: [], vita: s.vita, dove: null }); }
+    if (c && c.p === L.discesa && c.k >= 2 && !this.viaggio) { const d = this.disc; if (d.piano >= 10) { if (!this.detto) { this.detto = 1; this.hud.dice('', Tx('Da qui in giù la scala è crollata. Il resto del pozzo si apre con le prossime versioni.')); } return; } this.scendi({ ...d, piano: d.piano + 1, morti: [], visto: [], vita: null, dove: null }); }
   }
   fotogramma(dt) {
     const T = this.tele, W = this.mondo, gioca = this.stato === 'gioco', corre = gioca && !this.pausa, d = this.pausa ? 0 : dt;
     if (corre) { T.gira(this.com.dx, this.com.dy, this.opt.sens); this.com.dx = this.com.dy = 0; this.resto += dt; let n = 0; while (this.resto >= PASSO && n++ < 8) { this.resto -= PASSO; this.passo(); } if (n > 8) this.resto = 0; }
     if (this.viaggio) return; if (this.mondo.grata?.su > 0 && this.mondo.grata.su < 1) { const g = this.mondo.grata; g.su = Math.min(1, g.su + d / 3.4); } if (this.mondo.grata) this.mondo.grata.m.position.y = this.mondo.grata.y + (this.mondo.grata.su || 0) * (this.mondo.grata.corsa || 4.1);
-    if (gioca) { this.io.disegna(corre ? clamp(this.resto / PASSO) : 1, d, T, W); if (corre) T.update(dt, this.io.pos, W, this.io.s.cap ? 1 : this.io.s.corre && Math.hypot(this.io.s.vx, this.io.s.vz) > 7 ? .8 : 0); }
-    else if (this.stato === 'titolo') { const t = this.ora = (this.ora || 0) + dt, p = this.io.s, a = Math.sin(t * .11) * .05, st = innerWidth / innerHeight; this.io.disegna(1, dt, { yaw: p.yaw + .1, pitch: 0, D: 4 }, W); T.guarda(.35 + a * 5, p.y + 1.3, p.z + 4.5, .35 - (st > 1.2 ? 3.7 : 1.6), p.y + 2.35, p.z - 5.5, 46); }
+    if (gioca) { this.io.disegna(corre ? clamp(this.resto / PASSO) : 1, this.fin.k ? dt : d, T, W); if (this.fin.k) { T.davanti(this.io.pos, this.io.s.yaw, W, { zaino: .62, abilita: -1.1 }[this.fin.k] ?? .98); if ((this.luceT = (this.luceT || 0) - dt) < 0) { this.luceT = .18; const p = this.io.pos, a = T.lato; this.env.pulse({ x: p.x + Math.sin(a + .7) * 2, y: p.y + 2.1, z: p.z + Math.cos(a + .7) * 2 }, 0xffe2c0, 3.4, .5); } } if (corre) T.update(dt, this.io.pos, W, this.io.s.cap ? 1 : this.io.s.corre && Math.hypot(this.io.s.vx, this.io.s.vz) > 7 ? .8 : 0); }
+    else if (this.stato === 'titolo') { const t = this.ora = (this.ora || 0) + dt, p = this.io.s, a = Math.sin(t * .11) * .05, st = innerWidth / innerHeight; this.io.disegna(1, dt, { yaw: p.yaw + .1, pitch: 0, D: 4 }, W); if (this.inq === 'volto') { this.io.a.fuori = 0; T.guarda(p.x + .75, p.y + 1.66, p.z + 1.25, p.x - .1 - (st > 1.2 ? .46 : 0), p.y + 1.6, p.z, 38); } else if (this.inq) T.guarda(p.x + 1.5, p.y + 1.25, p.z + 2.9, p.x - .1 - (st > 1.2 ? 1.05 : 0), p.y + 1.02, p.z, 42); else T.guarda(.35 + a * 5, p.y + 1.3, p.z + 4.5, .35 - (st > 1.2 ? 3.7 : 1.6), p.y + 2.35, p.z - 5.5, 46); }
     if (this.attese.length) { const L = this.attese; this.attese = []; for (const e of L) if ((e.t -= d) > 0) this.attese.push(e); else e.f(); }
-    const foc = this.io.pos; if (W === this.casa) for (const u of this.gente) this.anima(u, d, foc); if (this.mischia && gioca) this.creature.update(this.mischia, corre ? clamp(this.resto / PASSO) : 1, d, T.cam.position); this.segni.update(gioca ? this.mischia : null, d, this.fx, this.tempo); if (gioca) this.mappa.update(d || dt, foc.x, foc.z, T.yaw, this.mischia);
+    const foc = this.io.pos; if (W === this.casa) for (const u of this.gente) this.anima(u, d, foc); if (this.mischia && this.disc && gioca) this.creature.update(this.mischia, corre ? clamp(this.resto / PASSO) : 1, d, T.cam.position); this.segni.update(gioca ? this.mischia : null, d, this.fx, this.tempo); if (gioca && this.mischia) { this.eff.update(this.mischia, d, T.cam.position); this.bott.update(this.mischia, d, T.cam, this.tempo); if ((this.salvaT = (this.salvaT || 0) + d) > 4) { this.salvaT = 0; this.registra(); } } if (this.apro?.length) this.apro = this.apro.filter(q => { q.t += d * 1.7; const k = Math.min(1, q.t); q.c.rotation.x = -1.7 * (1 - (1 - k) ** 3); return k < 1; }); if (gioca && this.disc) this.mappa.update(d || dt, foc.x, foc.z, T.yaw, this.mischia);
     { const F = this.post.fin.uniforms, s = this.io.s; this.dolore = Math.max(0, this.dolore - d * 1.4); const basso = gioca && !s.morto ? clamp(1 - s.vita / s.vitaMax / .3) : 0; F.uHurt.value = Math.min(1, this.dolore + basso * (.45 + .2 * Math.sin(this.tempo * 6))); F.uGrey.value = damp(F.uGrey.value, gioca && s.morto ? .85 : 0, 2, dt); if (basso > 0 && d && (this.cuoreT = (this.cuoreT || 0) - d) <= 0) { this.cuoreT = 1.05 - .3 * basso; this.snd.suona('cuore', { v: .6 + .4 * basso, vario: 0, eco: 0 }); } }
     for (const f of W.cose) if (f.m) { const q = f.m.quaternion; f.b ||= q.clone(); q.setFromAxisAngle(ASSE.set(f.dz, 0, -f.dx).normalize(), f.a).multiply(f.b); }
     W.corvi?.update(d, foc, this.snd); W.cane?.update(d, foc, T.cam.position, this.snd);
@@ -157,15 +192,21 @@ export class Gioco {
   dopo(f, t) { this.attese.push({ f, t }); }
 
   // il colpo arriva: il fantoccio si piega nella direzione della lama
-  urta(f, s, m) { const dx = f.x - s.x, dz = f.z - s.z, l = Math.hypot(dx, dz) || 1, k = m.gesto === 'slash' ? .5 : m.gesto === 'slash2' ? -.5 : 0; f.dx = dx / l + dz / l * k; f.dz = dz / l - dx / l * k; f.v += m.forte ? 5.2 : 3.4; const p = { x: f.x - dx / l * .3, y: f.y + 1.15, z: f.z - dz / l * .3 }; this.fx.impatto(p, 'fis', dx, dz, m.forte); this.snd.suona('hit', { v: m.forte ? 1 : .8, r: m.forte ? .8 : 1 }); this.snd.suona('scopa', { v: .9, r: 1.5 }); for (let i = 0; i < (m.forte ? 14 : 8); i++) this.fx.p(p.x, p.y, p.z, f.dx * 2 + (Math.random() - .5) * 4, 1 + Math.random() * 2.4, f.dz * 2 + (Math.random() - .5) * 4, 0x8a7040, .07 + Math.random() * .06, .7, 3, -9, 1); }
+  urta(f, s, m, el = 'fis') { if (this.urtoT === this.tempo && f === this.urtoF) return; this.urtoT = this.tempo; this.urtoF = f; const dx = f.x - s.x, dz = f.z - s.z, l = Math.hypot(dx, dz) || 1, k = m.gesto === 'slash' ? .5 : m.gesto === 'slash2' ? -.5 : 0; f.dx = dx / l + dz / l * k; f.dz = dz / l - dx / l * k; f.v += m.forte ? 5.2 : 3.4; const p = { x: f.x - dx / l * .3, y: f.y + 1.15, z: f.z - dz / l * .3 }; this.fx.impatto(p, el, dx, dz, m.forte); this.snd.suona('hit', { v: m.forte ? 1 : .8, r: m.forte ? .8 : 1 }); this.snd.suona('scopa', { v: .9, r: 1.5 }); for (let i = 0; i < (m.forte ? 14 : 8); i++) this.fx.p(p.x, p.y, p.z, f.dx * 2 + (Math.random() - .5) * 4, 1 + Math.random() * 2.4, f.dz * 2 + (Math.random() - .5) * 4, 0x8a7040, .07 + Math.random() * .06, .7, 3, -9, 1); }
   // ciò che si può usare qui vicino
-  vicino() { const s = this.io.s; let b = null, bd = 9; if (s.morto) { b = null; } else for (const q of this.mondo.cose) if (q.k !== 'fantoccio' && !(q.k === 'grataGiu' && this.mondo.grata?.su) && !(q.k === 'grata' && this.mondo.grata?.su)) { const d = hyp(q.x, q.z, s.x, s.z); if (d < q.r && Math.abs(q.y - s.y) < 2.2 && d < bd) { b = q; bd = d; } } if (b !== this.cosa) { this.cosa = b; this.hud.invito(b && (b.k === 'persona' ? Tx`Parla con ${b.p.n[0].toLowerCase() + b.p.n.slice(1)}` : { grata: Tx('Alza la grata'), rifugio: Tx('Dormi: salva ed esci'), risalita: Tx('Torna a Malpasso'), grataGiu: Tx('Guarda oltre la grata') }[b.k])); } }
+  vicino() { const s = this.io.s; let b = null, bd = 9; if (s.morto) { b = null; } else for (const q of this.mondo.cose) if (q.k !== 'fantoccio' && !(q.k === 'grataGiu' && this.mondo.grata?.su) && !(q.k === 'grata' && this.mondo.grata?.su)) { const d = hyp(q.x, q.z, s.x, s.z); if (d < q.r && Math.abs(q.y - s.y) < 2.2 && d < bd) { b = q; bd = d; } } if (!s.morto) { const T = this.terra ||= { k: 'terra' }; this.raccogli(0); if (this.mischia.bottino.some(q => !q.oro && q.t > .35 && hyp(q.x, q.z, s.x, s.z) < 3 && Math.abs(q.y - s.y) < 2.4)) b = T; else if (!b) for (const f of this.mischia.forzieri || []) if (!f.aperto && hyp(f.x, f.z, s.x, s.z) < 2.1 && Math.abs(f.y - s.y) < 2) b = f.cosa ||= { k: 'forziere', f }; }
+    if (b !== this.cosa) { this.cosa = b; this.hud.invito(b && (b.k === 'persona' ? b.p.vende ? Tx`Compra e vendi ${b.p.da}` : Tx`Parla con ${b.p.n[0].toLowerCase() + b.p.n.slice(1)}` : { grata: Tx('Alza la grata'), rifugio: Tx('Dormi: salva ed esci'), risalita: Tx('Torna a Malpasso'), grataGiu: Tx('Guarda oltre la grata'), terra: Tx('Raccogli'), forziere: Tx('Apri il forziere'), banco: Tx('Apri il tuo forziere') }[b.k])); } }
+  // raccoglie: le monete da sole, il resto con F
+  raccogli(tutto) {
+    const h = this.eroe, s = this.io.s, H = this.hud; return this.mischia.raccoglie(s, tutto ? 3 : 2.2, b => { if (b.oro) { h.oro += b.oro; this.snd.suona('monete', { v: .5 }); H.preso(Tx`${b.oro} monete`, '#e8c860'); this.sporco = 1; return true; } const n = nomeDi(b.og), c = COLORI[b.og.q].c, k = b.og.n || 1; if (!eroi.aggiungi(h, b.og)) { if (!(this.pienoT > this.tempo)) { this.pienoT = this.tempo + 1.5; H.avviso(Tx('Lo zaino è pieno')); this.snd.suona('no'); } return false; } this.snd.suona('equip', { v: .6 }); H.preso(k > 1 ? `${n} ×${k}` : n, c); this.sporco = 1; return true; }, tutto ? null : b => b.oro);
+  }
   usa(q) {
+    if (q.k === 'terra') { this.raccogli(1); this.io.a.rig.play('raccogli', .5); return; } if (q.k === 'forziere') return this.mischia.apreForziere(q.f, this.io.s); if (q.k === 'banco') return this.finestra('banco', q); if (q.k === 'persona' && q.p.vende) { this.snd.suona('pagina', { v: .8 }); return this.finestra('mercante', q); }
     if (q.k === 'persona') { const L = q.p.dice; q.i = ((q.i ?? -1) + 1) % L.length; this.hud.dice(q.p.n, L[q.i]); this.snd.suona('pagina', { v: .8 }); }
     else if (q.k === 'grata') { this.apri(); this.tele.scossa = .25; this.hud.dice('', Tx('La grata sale. Dietro, la scala continua. Quando sei pronto, scendi.'), 1); }
     else if (q.k === 'grataGiu') this.hud.dice('', Tx('Oltre le sbarre la scala scende ancora. Finché il guardiano di questo livello è in piedi, non si apre.'));
-    else if (q.k === 'risalita') { if (!q.certo || q.certo < this.tempo) { q.certo = this.tempo + 6; this.hud.dice('', Tx('Se torni su, la prossima volta riparti dal primo livello, e sarà diverso. Premi ancora F per risalire.')); } else { this.hud.velo(1); setTimeout(() => this.inPaese('scala'), 450); } }
+    else if (q.k === 'risalita') { if (!q.certo || q.certo < this.tempo) { q.certo = this.tempo + 6; this.hud.dice('', Tx('Se torni su, la prossima volta riparti dal primo piano, e sarà diverso. Premi ancora F per risalire.')); } else { this.hud.velo(1); setTimeout(() => this.inPaese('scala'), 450); } }
     else if (q.k === 'rifugio') { if (this.mischia.vivi?.some(u => !u.morto && u.stato === 'caccia' && hyp(u.x, u.z, q.x, q.z) < 14)) return this.hud.dice('', Tx('C’è qualcuno troppo vicino per dormire.')); if (!q.certo || q.certo < this.tempo) { q.certo = this.tempo + 6; this.hud.dice('', Tx('Il giaciglio è asciutto. Premi ancora F per dormire: la discesa si salva qui e il gioco torna alla schermata iniziale.')); } else this.salvaQui(); }
   }
 }
-const ASSE = new THREE.Vector3();
+const ASSE = new THREE.Vector3(), $h = () => document.getElementById('hud'); void posaDi;

@@ -3,21 +3,21 @@ import { Tx } from './lingua.js';
 // azione: [nome, tasti di partenza]. I codici indicano la posizione del tasto, così valgono su ogni tastiera
 export const AZIONI = {
   avanti: [Tx('Avanti'), 'KeyW', 'ArrowUp'], indietro: [Tx('Indietro'), 'KeyS', 'ArrowDown'], sinistra: [Tx('Sinistra'), 'KeyA', 'ArrowLeft'], destra: [Tx('Destra'), 'KeyD', 'ArrowRight'],
-  attacca: [Tx('Attacca'), 'Mouse0', 'Digit1'], corre: [Tx('Scatta'), 'ShiftLeft', 'ShiftRight'], schiva: [Tx('Schiva'), 'KeyV', 'Mouse2'], salta: [Tx('Salta'), 'Space'], ab2: [Tx('Seconda abilità'), 'Digit2', 'KeyQ'], ab3: [Tx('Terza abilità'), 'Digit3', 'KeyE'], ab4: [Tx('Quarta abilità'), 'Digit4', 'KeyR'], ab5: [Tx('Quinta abilità'), 'Digit5', 'KeyT'], ab6: [Tx('Cura'), 'Digit6', 'KeyC'], mappa: [Tx('Mappa'), 'KeyM', 'Tab'], usa: [Tx('Usa'), 'KeyF'], misura: [Tx('Fotogrammi'), 'F9'],
+  attacca: [Tx('Attacca'), 'Mouse0', 'Digit1'], corre: [Tx('Scatta'), 'ShiftLeft', 'ShiftRight'], schiva: [Tx('Schiva'), 'KeyV', 'Mouse2'], salta: [Tx('Salta'), 'Space'], ab2: [Tx('Seconda abilità'), 'Digit2', 'KeyQ'], ab3: [Tx('Terza abilità'), 'Digit3', 'KeyE'], ab4: [Tx('Quarta abilità'), 'Digit4', 'KeyR'], ab5: [Tx('Quinta abilità'), 'Digit5', 'KeyT'], ab6: [Tx('Cura'), 'Digit6', 'KeyC'], ab7: [Tx('Settima abilità'), 'Digit7', 'KeyZ'], ab8: [Tx('Ottava abilità'), 'Digit8', 'KeyX'], ab9: [Tx('Nona abilità'), 'Digit9', 'KeyG'], sorso: [Tx('Pozione'), 'Digit0', 'KeyH'], scambia: [Tx('Cambia armi'), 'Tab', 'Mouse1'], zaino: [Tx('Zaino'), 'KeyI', 'KeyB'], abilita: [Tx('Abilità'), 'KeyK'], mappa: [Tx('Mappa'), 'KeyM'], usa: [Tx('Usa'), 'KeyF'], misura: [Tx('Fotogrammi'), 'F9'],
 };
 const MEMO = .16; // secondi in cui un tasto premuto un attimo troppo presto vale ancora
 export class Comandi {
   constructor(cv, G) {
     this.G = G; this.cv = cv; this.giuS = new Set(); this.di = new Map(); this.att = {}; this.trascina = false; this.preso = false; this.dx = this.dy = 0;
     for (const a in AZIONI) for (const t of AZIONI[a].slice(1)) this.di.set(t, a);
-    const premi = (t, e) => { const a = this.di.get(t); if (!a) return; if (G.stato === 'gioco' && !G.pausa) e.preventDefault?.(); if (!this.giuS.has(t)) this.att[a] = MEMO; this.giuS.add(t); if (a === 'misura') G.misura(); if (a === 'mappa') G.hud.mappa(); }, lascia = t => this.giuS.delete(t);
-    addEventListener('keydown', e => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'Escape' && G.stato === 'gioco') return G.ferma(!G.pausa); premi(e.code, e); }); addEventListener('keyup', e => lascia(e.code));
+    const premi = (t, e) => { const a = this.di.get(t); if (!a) return; if (G.stato === 'gioco' && !G.pausa) e.preventDefault?.(); if (!this.giuS.has(t)) this.att[a] = MEMO; this.giuS.add(t); if (a === 'misura') G.misura(); if (a === 'mappa') G.hud.mappa(); if (a === 'zaino' || a === 'abilita') G.finestra(a); }, lascia = t => this.giuS.delete(t);
+    addEventListener('keydown', e => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; if (/^(INPUT|SELECT)$/.test(e.target?.tagName)) return; if (e.code === 'Escape' && G.stato === 'gioco') return G.fin.k ? G.chiudi() : G.ferma(!G.pausa); premi(e.code, e); }); addEventListener('keyup', e => lascia(e.code));
     addEventListener('blur', () => this.giuS.clear()); cv.addEventListener('contextmenu', e => e.preventDefault());
     cv.addEventListener('mousedown', e => { if (G.stato !== 'gioco' || G.pausa) return; if (!this.preso) { this.trascina = true; if (!this.senza) { this.prendi(); return; } } premi('Mouse' + e.button, e); });
     addEventListener('mouseup', e => { this.trascina = false; lascia('Mouse' + e.button); });
     addEventListener('mousemove', e => { if (G.stato !== 'gioco' || G.pausa || !(this.preso || this.trascina)) return; /* qualche browser, appena preso il mouse, manda un salto enorme */ if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return; this.dx += e.movementX; this.dy += e.movementY; });
     cv.addEventListener('wheel', e => { e.preventDefault(); if (G.stato === 'gioco' && !G.pausa) G.tele.zoom(Math.sign(e.deltaY)); }, { passive: false });
-    document.addEventListener('pointerlockchange', () => { const p = document.pointerLockElement === cv, prima = this.preso; this.preso = p; this.giuS.clear(); if (!p) this.uscita = performance.now(); else this.falliti = 0; if (prima && !p && G.stato === 'gioco') G.ferma(true); });
+    document.addEventListener('pointerlockchange', () => { const p = document.pointerLockElement === cv, prima = this.preso; this.preso = p; this.giuS.clear(); if (!p) this.uscita = performance.now(); else this.falliti = 0; if (prima && !p && G.stato === 'gioco' && !G.fin.k) G.ferma(true); });
   }
   // il mouse resta dentro il gioco. Dove il browser non lo permette (senza) si gira la visuale trascinando
   async prendi() {

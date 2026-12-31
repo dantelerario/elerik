@@ -1,6 +1,6 @@
 # Note di progetto
 
-Aggiornate alla versione 0.3.1, 31 dicembre 2026.
+Aggiornate alla versione 0.4.0, 31 dicembre 2026.
 
 ## Scelte di Dante
 - **Multigiocatore:** un server Node, fino a 20 persone. Il gioco da soli gira tutto nel browser, e i suoi personaggi si usano solo da soli.
@@ -22,23 +22,39 @@ Aggiornate alla versione 0.3.1, 31 dicembre 2026.
 - **Livelli:** 400 metri per lato, 40 stanze di otto tipi più arrivo, sala del guardiano e due rifugi; dislivelli fino a 4,8 metri fra stanze vicine. Dall'arrivo alla scala ci sono da 360 a 860 metri di strada.
 - **Orientarsi:** le crepe luminose corrono solo lungo la strada più breve dall'arrivo al guardiano. Entrando in una stanza la mappa ne mostra tutte le porte. Una freccia sul bordo della mappa piccola indica il guardiano, poi la scala.
 - **Guardiani:** un corpo fra sette, un nome composto, due colpi di base e tre mosse pescate da sette. A metà vita si arrabbiano, vanno più in fretta e ne usano una quarta. I pericoli si leggono a terra; gli anelli si saltano o si schivano.
-- **Crescita provvisoria:** finché non ci sono oggetti, ogni guardiano abbattuto dà +10% di forza e +8% di vita fino al ritorno in paese.
-- **Spadone:** catena da tre colpi più quattro abilità (giro di lama, carica, squarciaterra, sentenza). La cura è il sesto tasto e rende il 38% della vita ogni 19 secondi.
-- **Rifugi:** il fuoco cura il 7% al secondo e chi insegue torna indietro. Dormire salva ed esce. Il salvataggio si consuma quando si riprende: per salvare di nuovo serve un altro rifugio.
+- **Armi:** venti famiglie. Dieci a due mani (spadone, maglio, lancia, falce, arco, balestra e quattro bastoni: brace, brina, tuono, ossa), sei a una mano (spada, ascia, mazza, pugnale, scettro, bacchetta), quattro per la sinistra (scudo, tomo, reliquia, torcia); il pugnale sta anche nella sinistra. Ogni bastone ha le sue quattro abilità.
+- **Elementi:** fuoco brucia, gelo rallenta e al quarto colpo congela, fulmine salta, veleno si somma, ombra ruba vita e indebolisce, luce marchia. Scettri, bacchette, tomi e reliquie hanno sempre un elemento; le altre armi lo hanno se sono magiche.
+- **Due corredi d'armi:** si passa dall'uno all'altro con Tab. In combattimento serve un respiro di quattro secondi.
+- **Colori:** misero grigio, comune bianco, buono verde, raro blu, epico viola, leggendario arancio. Le armi rare migliorano una loro abilità (incanto), le epiche due. Le leggendarie hanno un nome fisso e un potere che nessun altro oggetto ha.
+- **Livello degli oggetti:** quello del piano in cui cadono. Nessun livello minimo per indossarli.
+- **Livello di chi scende:** da 1 a 100, con l'esperienza. Dà vita (4,5% a livello) e un poco di forza (1,2%). Morendo si tiene.
+- **Morte:** si perdono corredo, zaino e monete. Restano livello, esperienza, borse e forziere. Il fabbro presta il corredo di partenza.
+- **Uscire dal gioco senza dormire:** gli oggetti restano, la discesa ricomincia dal primo piano.
+- **Campioni:** da cinque a sette per piano, più grossi, con un vizio fra cinque (svelto, gelido, ardente, vorace, duro). Stanno a guardia dei forzieri più ricchi.
+- **Mercanti:** il fabbro vende armi e vesti e riforgia un oggetto portandolo al livello del piano più profondo raggiunto; la guaritrice vende pozioni e gioie; l'ostessa sacchi a pelo e borse. La merce cambia a ogni ritorno. Si vende a un quarto del prezzo.
+- **Fuori dal combattimento** la vita torna del 2% al secondo, dopo cinque secondi di quiete.
+- **Parole:** «livello» è di chi scende e degli oggetti, «piano» è del dungeon.
+- La cura è il sesto tasto e rende il 38% della vita ogni 19 secondi.
+- **Rifugi e sacco a pelo:** nei rifugi il fuoco cura il 7% al secondo e chi insegue torna indietro. Il sacco si stende ovunque, se nessuno insegue. Dormire salva ed esce. Il salvataggio si consuma quando si riprende: per salvare di nuovo serve un altro rifugio o un altro sacco.
 - **Scala per il paese:** si può risalire in ogni momento dall'arrivo del livello, ma la discesa ricomincia dal primo.
 - Dopo il decimo livello la scala è crollata: è il confine di questa versione.
-- Proposta: nel paese un forziere personale. Se morendo si perde tutto ciò che si indossa, serve un posto dove tenere un corredo di riserva.
+- **Forziere personale** accanto al fuoco del paese, sessanta posti più le monete: ciò che sta lì non si perde. Era una mia proposta; Dante non si è ancora espresso.
 
 ## Struttura
-- Le regole avanzano a passi fissi di 1/60 di secondo; il disegno interpola fra due passi. `ostacoli.js`, `moto.js`, `mosse.js`, `livello.js` e `nemici.js` non toccano né grafica né pagina: lo controlla `tools/controlla.py`.
+- Le regole avanzano a passi fissi di 1/60 di secondo; il disegno interpola fra due passi. `ostacoli.js`, `moto.js`, `armi.js`, `mosse.js`, `poteri.js`, `oggetti.js`, `livello.js` e `nemici.js` non toccano né grafica né pagina: lo controlla `tools/controlla.py`.
 - Un luogo (`mondo.js`) tiene geometrie, luci, fuochi e ostacoli. Chi costruisce usa `Geo` di `build.js`, poi `posa`.
 - L'aspetto di un personaggio è un abito di partenza (`abiti.js`) più i pezzi indossati: `ar` busto, `pal` tinte, `hel` testa, `sho` spalle, `ck` mantello, `wp` armi.
 - Audio: `suoni.js` parte al primo clic o tasto (i browser non permettono altro). Un foglio solo di effetti, `audio/suoni.mp3`, e tre brani. `VERSIONE` in `suoni.js` cambia solo se cambiano i file in `audio/`.
 - `case.js`: ogni casa nasce da misure e un seme; il tetto è di scandole singole. `rileva()` in `mondo.js` ricava dagli ostacoli la pianta per la luce.
+- **Armi e abilità.** `armi.js` è la tabella: ogni mossa è un oggetto con i suoi numeri (arco, tiro, zona, raggio, lampo, salto, scudo...). `mosse.js` fa avanzare catena e ricariche. `poteri.js` decide che cosa succede all'impatto: sono metodi della mischia. `effetti.js` traduce gli eventi in luce e suoni. Per aggiungere un'arma basta una voce in `ARMI`, un modello in `arsenale.js` e un'icona in `icone.js`.
+- **Oggetti.** `oggetti.js` li genera, li pesa e li nomina: di ogni oggetto si salvano solo pochi numeri. `kitDi()` ricava le nove abilità, `conta()` le statistiche. `pezzi3d.js` ne fa il modello, usato a terra, in mano, in aria e fotografato per l'icona.
+- **Personaggi.** `eroi.js`: elenco in `elerik:eroi`, con zaino, forziere, corredo e l'eventuale discesa in pausa. `aspettoDi()` veste il corpo con ciò che si indossa. Il campo `solo` segna quelli che non potranno giocare in rete.
+- **Finestre.** `finestre.js`: zaino, abilità, mercanti, forziere, creazione. Aprendole il gioco da soli si ferma.
+- In paese gira la stessa mischia di sotto, con i fantocci come bersagli.
 - **Un livello** nasce da seme e numero: `livello.js` dà pianta, quote, ostacoli e gruppi; `cripta.js` lo veste. Lo stesso seme dà lo stesso livello, quindi per salvarlo basta il seme più l'elenco di chi è caduto.
 - **Mischia** (`nemici.js`): si avanza con `passo` e si leggono gli eventi in `ev`. `creature.js` li trasforma in gesti e suoni, `gioco.js` in interfaccia. In rete gli stessi eventi arriveranno dal server.
 - **Mappa di luce** (`luce.js`): fino a 1024 punti per lato, con la quota del pavimento nel canale alfa. Un livello intero sta in una sola mappa a 40 centimetri per punto.
-- Chiavi del browser: `elerik:opzioni`, `elerik:discesa`, `elerik:v`. Nessun'altra.
+- Chiavi del browser: `elerik:opzioni`, `elerik:eroi`, `elerik:v`. Nessun'altra.
 
 ## Che cosa è cambiato rispetto al motore
 - `char.js`: un solo corpo umano in tre corporature (`umano`, `snello`, `robusto`); via regni e classi; abiti a pezzi; occhi a scelta (`d.occhi`).
@@ -48,21 +64,24 @@ Aggiornate alla versione 0.3.1, 31 dicembre 2026.
 
 ## Misure
 Browser senza scheda grafica: valgono calcolo e triangoli, non i fotogrammi al secondo.
-- Un passo delle regole: 0,004 ms.
-- Livello: circa 1,8 milioni di triangoli in tutto, 340 mila e 56 chiamate in una navata con tredici nemici. Costruirlo richiede da tre a quattro secondi nel browser di prova. Regole e pose: 0,5 ms per fotogramma.
-- Paese 0.2: fino a 1,2 milioni di triangoli e circa 430 chiamate di disegno.
+- Regole, pose ed effetti in combattimento nel dungeon: 0,6 ms per fotogramma.
+- Dungeon: circa 400 mila triangoli e 54 chiamate in una stanza. Costruire un piano richiede da tre a quattro secondi nel browser di prova.
+- Paese: fino a 1,4 milioni di triangoli e circa 510 chiamate di disegno.
+- Bilanciamento, con un combattente automatico poco pronto a schivare: ogni arma batte sei nemici al primo piano; contro i guardiani le vittorie vanno dal 50% al 100% e la durata da 27 a 55 secondi. Tabella intera: `node tools/prove/dungeon.mjs 10 tutto`.
 
 ## Da verificare
 - Fotogrammi al secondo su una scheda grafica vera (F9 li mostra).
 - Presa del mouse e ritorno da Esc in Firefox e Safari. In Chrome la presa funziona.
-- Difficoltà con una persona vera: finora l'ha misurata solo un combattente automatico (`tools/prove/dungeon.mjs`), che al primo piano vince contro il guardiano più di una volta su due.
+- Difficoltà con una persona vera: finora l'ha misurata solo il combattente automatico. Da guardare: quanto pesano gli oggetti trovati, se i guardiani durano troppo, se le monete bastano.
 - Volumi relativi di musica ed effetti: tarati sulle misure, non a orecchio.
 
 ## Che cosa manca
-- Per chiudere la seconda fase: creazione del personaggio, altri due corredi d'armi (una mano e scudo, due mani diversa), oggetti con colori e livelli, abilità dagli oggetti, sacco a pelo.
+- Terza fase: server Node fino a venti persone e PvP ovunque sotto il paese.
+- Quarta fase: gli altri novanta piani, nove biomi, Elerik.
 - Tasti riassegnabili: la tabella `AZIONI` in `comandi.js` è pronta, manca la finestra.
 
 ## Versioni
+- **0.4.0** Creazione del personaggio, venti famiglie d'arma con 62 abilità, altre 17 dagli oggetti indossati, sei elementi, oggetti con sei colori e livelli, zaino e borse, due corredi, bottino a terra, forzieri, campioni, esperienza, mercanti, riforgia, forziere personale, pozioni, sacco a pelo, otto suoni nuovi.
 - **0.3.1** Non ci si perde più: la mappa segna il guardiano e le porte ancora da aprire, e lungo la strada giusta il pavimento è crepato e fa luce. La scritta del livello non ricompare più uscendo dalla pausa.
 - **0.3.0** La grata si apre. Dieci livelli di cripte casuali, otto tipi di nemici, guardiani generati, vita, cura, quattro abilità dello spadone, mappa, rifugi con salvataggio, morte.
 - **0.2.0** Scatto, suoni, musica, volumi nelle opzioni. Villaggio rifatto: locanda, case a graticcio, casa abbandonata e casa bruciata, orto, cimitero con mausoleo, edera, pozze, nebbia, corvi, un cane, due abitanti in più.
