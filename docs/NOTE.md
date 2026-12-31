@@ -1,6 +1,6 @@
 # Note di progetto
 
-Aggiornate alla versione 0.2.0, 31 dicembre 2026.
+Aggiornate alla versione 0.3.0, 31 dicembre 2026.
 
 ## Scelte di Dante
 - **Multigiocatore:** un server Node, fino a 20 persone. Il gioco da soli gira tutto nel browser, e i suoi personaggi si usano solo da soli.
@@ -19,15 +19,25 @@ Aggiornate alla versione 0.2.0, 31 dicembre 2026.
 - Scatto con Maiusc: 9,6 m/s, gratis fuori dal combattimento; in combattimento consuma 16 di vigore al secondo e non parte sotto 12. La schivata passa a V e al clic destro.
 - Paese dopo la pioggia: pozze, fango, nebbia bassa. Le finestre e i fuochi illuminano da lontano grazie alla mappa di luce, usata anche all'aperto.
 - Musica: chitarra a dodici corde in sei ottavi lenti, re minore con il mi acuto fermo sotto tutto il giro; flauto, tamburi lontani, voci. Fra un ascolto e l'altro restano undici secondi di solo ambiente.
-- Proposta per la seconda fase: nel paese un forziere personale. Se morendo si perde tutto ciò che si indossa, serve un posto dove tenere un corredo di riserva.
+- **Livelli:** 400 metri per lato, 40 stanze di otto tipi più arrivo, sala del guardiano e due rifugi; dislivelli fino a 4,8 metri fra stanze vicine. Dall'arrivo alla scala ci sono da 360 a 860 metri di strada.
+- **Guardiani:** un corpo fra sette, un nome composto, due colpi di base e tre mosse pescate da sette. A metà vita si arrabbiano, vanno più in fretta e ne usano una quarta. I pericoli si leggono a terra; gli anelli si saltano o si schivano.
+- **Crescita provvisoria:** finché non ci sono oggetti, ogni guardiano abbattuto dà +10% di forza e +8% di vita fino al ritorno in paese.
+- **Spadone:** catena da tre colpi più quattro abilità (giro di lama, carica, squarciaterra, sentenza). La cura è il sesto tasto e rende il 38% della vita ogni 19 secondi.
+- **Rifugi:** il fuoco cura il 7% al secondo e chi insegue torna indietro. Dormire salva ed esce. Il salvataggio si consuma quando si riprende: per salvare di nuovo serve un altro rifugio.
+- **Scala per il paese:** si può risalire in ogni momento dall'arrivo del livello, ma la discesa ricomincia dal primo.
+- Dopo il decimo livello la scala è crollata: è il confine di questa versione.
+- Proposta: nel paese un forziere personale. Se morendo si perde tutto ciò che si indossa, serve un posto dove tenere un corredo di riserva.
 
 ## Struttura
-- Le regole avanzano a passi fissi di 1/60 di secondo; il disegno interpola fra due passi. `ostacoli.js`, `moto.js` e `mosse.js` non toccano né grafica né pagina: lo controlla `tools/controlla.py`.
+- Le regole avanzano a passi fissi di 1/60 di secondo; il disegno interpola fra due passi. `ostacoli.js`, `moto.js`, `mosse.js`, `livello.js` e `nemici.js` non toccano né grafica né pagina: lo controlla `tools/controlla.py`.
 - Un luogo (`mondo.js`) tiene geometrie, luci, fuochi e ostacoli. Chi costruisce usa `Geo` di `build.js`, poi `posa`.
 - L'aspetto di un personaggio è un abito di partenza (`abiti.js`) più i pezzi indossati: `ar` busto, `pal` tinte, `hel` testa, `sho` spalle, `ck` mantello, `wp` armi.
 - Audio: `suoni.js` parte al primo clic o tasto (i browser non permettono altro). Un foglio solo di effetti, `audio/suoni.mp3`, e tre brani. `VERSIONE` in `suoni.js` cambia solo se cambiano i file in `audio/`.
 - `case.js`: ogni casa nasce da misure e un seme; il tetto è di scandole singole. `rileva()` in `mondo.js` ricava dagli ostacoli la pianta per la luce.
-- Chiavi del browser: `elerik:opzioni`, `elerik:v`. Nessun'altra.
+- **Un livello** nasce da seme e numero: `livello.js` dà pianta, quote, ostacoli e gruppi; `cripta.js` lo veste. Lo stesso seme dà lo stesso livello, quindi per salvarlo basta il seme più l'elenco di chi è caduto.
+- **Mischia** (`nemici.js`): si avanza con `passo` e si leggono gli eventi in `ev`. `creature.js` li trasforma in gesti e suoni, `gioco.js` in interfaccia. In rete gli stessi eventi arriveranno dal server.
+- **Mappa di luce** (`luce.js`): fino a 1024 punti per lato, con la quota del pavimento nel canale alfa. Un livello intero sta in una sola mappa a 40 centimetri per punto.
+- Chiavi del browser: `elerik:opzioni`, `elerik:discesa`, `elerik:v`. Nessun'altra.
 
 ## Che cosa è cambiato rispetto al motore
 - `char.js`: un solo corpo umano in tre corporature (`umano`, `snello`, `robusto`); via regni e classi; abiti a pezzi; occhi a scelta (`d.occhi`).
@@ -38,16 +48,20 @@ Aggiornate alla versione 0.2.0, 31 dicembre 2026.
 ## Misure
 Browser senza scheda grafica: valgono calcolo e triangoli, non i fotogrammi al secondo.
 - Un passo delle regole: 0,004 ms.
+- Livello: circa 1,8 milioni di triangoli in tutto, 340 mila e 56 chiamate in una navata con tredici nemici. Costruirlo richiede da tre a quattro secondi nel browser di prova. Regole e pose: 0,5 ms per fotogramma.
 - Paese 0.2: fino a 1,2 milioni di triangoli e circa 430 chiamate di disegno.
 
 ## Da verificare
 - Fotogrammi al secondo su una scheda grafica vera (F9 li mostra).
 - Presa del mouse e ritorno da Esc in Firefox e Safari. In Chrome la presa funziona.
-- La mappa di luce dei sotterranei perde dettaglio nei livelli grandi: nel motore copre tutto il livello con 512 punti per lato. Va rifatta a finestra attorno a chi gioca, nella seconda fase.
+- Difficoltà con una persona vera: finora l'ha misurata solo un combattente automatico (`tools/prove/dungeon.mjs`), che al primo piano vince contro il guardiano più di una volta su due.
+- Volumi relativi di musica ed effetti: tarati sulle misure, non a orecchio.
 
 ## Che cosa manca
+- Per chiudere la seconda fase: creazione del personaggio, altri due corredi d'armi (una mano e scudo, due mani diversa), oggetti con colori e livelli, abilità dagli oggetti, sacco a pelo.
 - Tasti riassegnabili: la tabella `AZIONI` in `comandi.js` è pronta, manca la finestra.
 
 ## Versioni
+- **0.3.0** La grata si apre. Dieci livelli di cripte casuali, otto tipi di nemici, guardiani generati, vita, cura, quattro abilità dello spadone, mappa, rifugi con salvataggio, morte.
 - **0.2.0** Scatto, suoni, musica, volumi nelle opzioni. Villaggio rifatto: locanda, case a graticcio, casa abbandonata e casa bruciata, orto, cimitero con mausoleo, edera, pozze, nebbia, corvi, un cane, due abitanti in più.
 - **0.1.0** Motore copiato e pulito, Malpasso, telecamera, comandi, schivata, catena dello spadone sui fantocci, quattro abitanti.

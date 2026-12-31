@@ -8,7 +8,9 @@ Serve un computer con tastiera, mouse e accelerazione grafica attiva. Dopo un ag
 
 ## A che punto è
 
-Il paese di Malpasso, con suoni e musica: si corre, si scatta, si salta, si schiva, si prova lo spadone sui fantocci e si parla con chi abita lì. Il dungeon si apre con la prossima versione.
+Si gioca da soli, dall'inizio alla fine del primo bioma. Nella chiesa di Malpasso, in fondo alla scala, si alza la grata con F e si scende: dieci livelli di cripte grandi 400 metri per lato, diversi a ogni discesa. In ogni livello un guardiano generato a caso tiene chiusa la scala successiva. Chi cade riparte dal primo livello; chi dorme in un rifugio salva la discesa e la riprende da lì.
+
+Mancano ancora oggetti e corredi, la creazione del personaggio, il multigiocatore e gli altri 90 livelli.
 
 ## Comandi
 
@@ -20,6 +22,9 @@ Il paese di Malpasso, con suoni e musica: si corre, si scatta, si salta, si schi
 | Maiusc | Scatta, finché lo tieni. Gratis fuori dal combattimento, in combattimento consuma vigore |
 | V, clic destro | Schiva. Senza una direzione si rotola all'indietro |
 | Spazio | Salta |
+| 2 3 4 5, oppure Q E R T | Abilità dell'arma: giro di lama, carica, squarciaterra, sentenza |
+| 6, C | Cura |
+| M, Tab | Mappa grande |
 | F | Parla, usa |
 | Rotella | Distanza della visuale |
 | Esc | Pausa e opzioni |
@@ -38,10 +43,10 @@ Poi apri http://localhost:8000. Three.js 0.180 arriva da jsDelivr, quindi serve 
 ## Struttura
 
 - `index.html`: contiene `V`, la versione dei file, e l'elenco dei moduli. `V` cambia a ogni pubblicazione.
-- **Regole**, solo numeri, senza grafica né pagina: `js/ostacoli.js` (muri, scale, raggi), `js/moto.js` (corsa, salto, schivata, vigore), `js/mosse.js` (colpi). Gireranno identiche sul server.
-- **Gioco**: `js/gioco.js` (partita e ciclo), `js/giocatore.js`, `js/telecamera.js`, `js/comandi.js`, `js/hud.js`, `js/mondo.js` (un luogo), `js/paese.js` (Malpasso), `js/case.js` (case, tombe e arredi), `js/nebbia.js`, `js/fauna.js` (corvi e cane), `js/suoni.js` (effetti, ambiente, musica; `js/foglio.js` è la sua tabella), `js/abiti.js` (abiti e corpi).
+- **Regole**, solo numeri, senza grafica né pagina: `js/ostacoli.js` (muri, scale, raggi), `js/moto.js` (corsa, scatto, salto, schivata, vigore), `js/mosse.js` (colpi e abilità), `js/livello.js` (la pianta di un livello da un seme), `js/nemici.js` (chi lo abita, i guardiani, la mischia). Gireranno identiche sul server.
+- **Gioco**: `js/gioco.js` (partita e ciclo), `js/giocatore.js`, `js/telecamera.js`, `js/comandi.js`, `js/hud.js`, `js/mondo.js` (un luogo), `js/paese.js` (Malpasso), `js/case.js` (case, tombe e arredi), `js/cripta.js` (l'aspetto delle cripte), `js/creature.js` (l'aspetto dei nemici), `js/segni.js` (pericoli a terra e proiettili), `js/mappa.js`, `js/partita.js` (salvataggio della discesa), `js/icone.js`, `js/nebbia.js`, `js/fauna.js` (corvi e cane), `js/suoni.js` (effetti, ambiente, musica; `js/foglio.js` è la sua tabella), `js/abiti.js` (abiti e corpi).
 - **Motore**, copiato da Brumaferro e ripulito: `gfx env luce day terrain flora build fx sdf models rig char volto capelli forme gesti marcia arms arsenale corpi mostri beast cavallo andature drago testa mano algebra util nav worker`. `lingua` e `misura` sono versioni ridotte.
-- `tools/prove/regole.mjs`: prove delle regole in Node. `tools/controlla.py`: moduli collegati, chiavi e nomi. `tools/banco/`: il gioco in un browser vero, a comando e con le foto. `tools/pubblica.sh`: tutto insieme, poi il push.
+- `tools/prove/regole.mjs` e `tools/prove/dungeon.mjs`: prove in Node delle regole, dei livelli (si percorrono davvero dall'arrivo alla discesa) e del bilanciamento. `tools/controlla.py`: moduli collegati, chiavi e nomi. `tools/banco/`: il gioco in un browser vero, a comando e con le foto. `tools/pubblica.sh`: tutto insieme, poi il push.
 - `tools/musica/`: il sintetizzatore, gli spartiti e gli effetti. `foglio.sh` rifà tutto ciò che sta in `audio/`.
 - `docs/NOTE.md`: scelte, stato, che cosa resta da verificare.
 

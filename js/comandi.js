@@ -3,14 +3,14 @@ import { Tx } from './lingua.js';
 // azione: [nome, tasti di partenza]. I codici indicano la posizione del tasto, così valgono su ogni tastiera
 export const AZIONI = {
   avanti: [Tx('Avanti'), 'KeyW', 'ArrowUp'], indietro: [Tx('Indietro'), 'KeyS', 'ArrowDown'], sinistra: [Tx('Sinistra'), 'KeyA', 'ArrowLeft'], destra: [Tx('Destra'), 'KeyD', 'ArrowRight'],
-  attacca: [Tx('Attacca'), 'Mouse0', 'Digit1'], corre: [Tx('Scatta'), 'ShiftLeft', 'ShiftRight'], schiva: [Tx('Schiva'), 'KeyV', 'Mouse2'], salta: [Tx('Salta'), 'Space'], usa: [Tx('Usa'), 'KeyF'], misura: [Tx('Fotogrammi'), 'F9'],
+  attacca: [Tx('Attacca'), 'Mouse0', 'Digit1'], corre: [Tx('Scatta'), 'ShiftLeft', 'ShiftRight'], schiva: [Tx('Schiva'), 'KeyV', 'Mouse2'], salta: [Tx('Salta'), 'Space'], ab2: [Tx('Seconda abilità'), 'Digit2', 'KeyQ'], ab3: [Tx('Terza abilità'), 'Digit3', 'KeyE'], ab4: [Tx('Quarta abilità'), 'Digit4', 'KeyR'], ab5: [Tx('Quinta abilità'), 'Digit5', 'KeyT'], ab6: [Tx('Cura'), 'Digit6', 'KeyC'], mappa: [Tx('Mappa'), 'KeyM', 'Tab'], usa: [Tx('Usa'), 'KeyF'], misura: [Tx('Fotogrammi'), 'F9'],
 };
 const MEMO = .16; // secondi in cui un tasto premuto un attimo troppo presto vale ancora
 export class Comandi {
   constructor(cv, G) {
     this.G = G; this.cv = cv; this.giuS = new Set(); this.di = new Map(); this.att = {}; this.trascina = false; this.preso = false; this.dx = this.dy = 0;
     for (const a in AZIONI) for (const t of AZIONI[a].slice(1)) this.di.set(t, a);
-    const premi = (t, e) => { const a = this.di.get(t); if (!a) return; if (G.stato === 'gioco' && !G.pausa) e.preventDefault?.(); if (!this.giuS.has(t)) this.att[a] = MEMO; this.giuS.add(t); if (a === 'misura') G.misura(); }, lascia = t => this.giuS.delete(t);
+    const premi = (t, e) => { const a = this.di.get(t); if (!a) return; if (G.stato === 'gioco' && !G.pausa) e.preventDefault?.(); if (!this.giuS.has(t)) this.att[a] = MEMO; this.giuS.add(t); if (a === 'misura') G.misura(); if (a === 'mappa') G.hud.mappa(); }, lascia = t => this.giuS.delete(t);
     addEventListener('keydown', e => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'Escape' && G.stato === 'gioco') return G.ferma(!G.pausa); premi(e.code, e); }); addEventListener('keyup', e => lascia(e.code));
     addEventListener('blur', () => this.giuS.clear()); cv.addEventListener('contextmenu', e => e.preventDefault());
     cv.addEventListener('mousedown', e => { if (G.stato !== 'gioco' || G.pausa) return; if (!this.preso) { this.trascina = true; if (!this.senza) { this.prendi(); return; } } premi('Mouse' + e.button, e); });

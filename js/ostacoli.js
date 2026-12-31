@@ -6,7 +6,8 @@ import { clamp } from './util.js';
 const CASELLA = 8, chiave = (i, j) => i * 4096 + j;
 export class Ostacoli {
   // quota(x, z): altezza del terreno; lim: raggio oltre il quale non si va
-  constructor(quota, lim = 1e9) { this.quota = quota; this.lim = lim; this.L = []; this.G = new Map(); }
+  // cielo(x, z): altezza del soffitto, se c'è
+  constructor(quota, lim = 1e9, cielo = null) { this.cielo = cielo; this.quota = quota; this.lim = lim; this.L = []; this.G = new Map(); }
 
   metti(lista) {
     for (const o of lista) {
@@ -51,6 +52,10 @@ export class Ostacoli {
     return p;
   }
 
+  // questo punto è dentro qualcosa di solido? (proiettili)
+  pieno(x, y, z, m = 0) { for (const o of this.vicini(x, z)) { if (o.t === 2 || o.vetro || y < o.y0 - m || y > o.y1 + m) continue; const dx = x - o.x, dz = z - o.z; if (o.t === 1 ? Math.hypot(dx, dz) < o.r + m : Math.abs(dx * o.c - dz * o.s) < o.hx + m && Math.abs(dx * o.s + dz * o.c) < o.hz + m) return true; } return y < this.quota(x, z) - .1; }
+  togli(o) { this.L = this.L.filter(q => q !== o); for (const [k, L] of this.G) if (L.includes(o)) this.G.set(k, L.filter(q => q !== o)); return this; }
+
   // quanta strada fa un raggio (origine, direzione unitaria) prima di toccare qualcosa. ampio: margine attorno al raggio
   raggio(ox, oy, oz, dx, dy, dz, max, ampio = 0) {
     let D = max; const visti = new Set(), n = Math.ceil(max / 3);
@@ -64,7 +69,7 @@ export class Ostacoli {
       } else { taglia(px * o.c - pz * o.s, dx * o.c - dz * o.s, -o.hx - ampio, o.hx + ampio); taglia(px * o.s + pz * o.c, dx * o.s + dz * o.c, -o.hz - ampio, o.hz + ampio); }
       if (a <= b && a < D) D = a;
     }
-    for (let i = 1, m = Math.ceil(D / .4); i <= m; i++) { const t = D * i / m; if (this.quota(ox + dx * t, oz + dz * t) > oy + dy * t - ampio) return D * (i - 1) / m; }
+    for (let i = 1, m = Math.ceil(D / .4); i <= m; i++) { const t = D * i / m; const y = oy + dy * t; if (this.quota(ox + dx * t, oz + dz * t) > y - ampio || this.cielo && this.cielo(ox + dx * t, oz + dz * t) < y + ampio) return D * (i - 1) / m; }
     return D;
   }
 }

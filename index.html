@@ -6,16 +6,25 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@400;500;600&family=IM+Fell+Double+Pica+SC&family=IM+Fell+Double+Pica:ital@0;1&display=swap">
 <script>
 // versione dei file: cambiarla a ogni pubblicazione evita che il browser mescoli moduli vecchi e nuovi
-window.V = '0.2.0';
-{ const im = { three: 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js' }; for (const m of 'abiti algebra andature arms arsenale beast build capelli cavallo case char comandi corpi day drago env fauna flora foglio forme fx gesti gfx giocatore gioco hud lingua luce main mano marcia misura models mondo mosse mostri moto nav nebbia ostacoli paese rig sdf suoni telecamera terrain testa util volto worker'.split(' ')) im['./js/' + m + '.js'] = './js/' + m + '.js?v=' + V; const s = document.createElement('script'); s.type = 'importmap'; s.textContent = JSON.stringify({ imports: im }); document.head.append(s); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/ui.css?v=' + V; document.head.append(l); }
+window.V = '0.3.0';
+{ const im = { three: 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js' }; for (const m of 'abiti algebra andature arms arsenale beast build capelli case cavallo char comandi corpi creature cripta day drago env fauna flora foglio forme fx gesti gfx giocatore gioco hud icone lingua livello luce main mano mappa marcia misura models mondo mosse mostri moto nav nebbia nemici ostacoli paese partita rig sdf segni suoni telecamera terrain testa util volto worker'.split(' ')) im['./js/' + m + '.js'] = './js/' + m + '.js?v=' + V; const s = document.createElement('script'); s.type = 'importmap'; s.textContent = JSON.stringify({ imports: im }); document.head.append(s); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/ui.css?v=' + V; document.head.append(l); }
 </script></head>
 <body>
 <canvas id="gl"></canvas>
-<div id="carico"><p id="ct">Si scava</p><div class="riga"><i id="cb"></i></div></div>
+<div id="carico"><h2 id="cl" hidden></h2><p id="ct">Si scava</p><div class="riga"><i id="cb"></i></div></div>
 <div id="hud" hidden>
   <div id="mira"></div>
   <div id="luogo" aria-live="polite"></div>
-  <div id="vigore" aria-label="Vigore"><i id="v0"></i><i id="v1"></i></div>
+  <canvas id="mappa" width="210" height="210" hidden></canvas>
+  <div id="capo" hidden><b></b><div class="riga"><i></i></div></div>
+  <div id="bersaglio" hidden><b></b><div class="riga"><i></i></div></div>
+  <div id="numeri" aria-hidden="true"></div>
+  <div id="avviso" aria-live="polite"></div>
+  <div id="barra">
+    <div id="vigore" aria-label="Vigore"><i id="v0"></i><i id="v1"></i></div>
+    <div id="vita" aria-label="Vita"><u></u><i></i><b id="vn">1000</b></div>
+    <ol id="abil"></ol>
+  </div>
   <div id="invito" hidden></div>
   <div id="voce" aria-live="polite"></div>
   <pre id="fps" hidden></pre>
