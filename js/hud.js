@@ -10,7 +10,7 @@ const TASTI = [['W A S D', Tx('Muoviti')], ['Mouse', Tx('Guarda e mira')], ['Cli
 const nome = [...'Elerik'].map((l, i) => `<span style="--i:${i}">${l}</span>`).join('');
 
 export class Hud {
-  constructor(G) { this.G = G; }
+  constructor(G) { this.G = G; for (const id of ['luogo', 'avviso']) $(id).addEventListener('animationend', e => { if (e.target.id === id) e.target.classList.remove('su'); }); }
   carico(t, k) { if (t) $('ct').textContent = t; $('cb').style.transform = `scaleX(${k})`; }
   velo(si) { $('velo').classList.toggle('su', !!si); }
 
@@ -32,12 +32,12 @@ ${disc ? `<button class="vai" id="ripr">${Tx`Riprendi dal livello ${disc.piano}`
 
   gioco() { $('menu').hidden = true; $('hud').hidden = false; this.barra(); $('fps').hidden = !this.G.opt.fps; document.activeElement?.blur?.(); }
   // ---------- la discesa ----------
-  sotto(si) { this.giu = si; $('mappa').hidden = !si; this.grande(false); $('capo').hidden = true; $('bersaglio').hidden = true; this.capoU = this.bersU = null; for (const e of $('numeri').children) e.className = ''; this.barra(); }
+  sotto(si) { this.giu = si; $('mappa').hidden = $('meta').hidden = !si; this.grande(false); $('capo').hidden = true; $('bersaglio').hidden = true; this.capoU = this.bersU = null; for (const e of $('numeri').children) e.className = ''; this.barra(); }
   barra() { const C = CATENE[this.G.io?.at.arma || 'spadone'], L = [{ n: Tx('Catena'), ic: 'lama' }, ...C.abilita, CURA]; if (this.fatta === C) return; this.fatta = C; $('abil').innerHTML = L.map((a, i) => `<li${i === 5 ? ' class="cura"' : ''}><span>${icona(a.ic)}</span><i></i><em></em><kbd>${i + 1}</kbd></li>`).join(''); this.slot = [...$('abil').children].map(e => ({ e, i: e.querySelector('i'), t: e.querySelector('em'), v: -1 })); }
   scendendo(p) { $('menu').hidden = true; $('hud').hidden = true; $('carico').hidden = false; $('carico').classList.add('giu'); $('cl').hidden = false; $('cl').textContent = Tx`Livello ${p}`; this.carico(Tx('Si scava'), .02); }
   fineCarico() { $('carico').hidden = true; $('cl').hidden = true; }
   mappa() { if (!this.giu || this.G.stato !== 'gioco' || this.G.pausa) return; this.grande(!this.G.mappa.grande); this.G.snd.suona('pagina', { v: .7 }); }
-  grande(si) { const m = this.G.mappa, c = $('mappa'); m.grande = si; m.t = 0; c.classList.toggle('grande', si); const n = si ? Math.min(innerWidth, innerHeight) * .86 : 210; c.width = c.height = Math.round(n * Math.min(2, devicePixelRatio || 1)); c.style.width = c.style.height = n + 'px'; }
+  grande(si) { const m = this.G.mappa, c = $('mappa'); m.grande = si; m.t = 0; c.classList.toggle('grande', si); $('legenda').hidden = !si; const n = si ? Math.min(innerWidth, innerHeight) * .86 : 210; c.width = c.height = Math.round(n * Math.min(2, devicePixelRatio || 1)); c.style.width = c.style.height = n + 'px'; }
   capo(u) { this.capoU = u; const e = $('capo'); e.hidden = !u; if (u) { e.querySelector('b').textContent = u.D.n; this.capoV = -1; } }
   bersaglio(u) { if (u.D.capo) return; this.bersU = u; this.bersT = 4; const e = $('bersaglio'); e.hidden = false; e.querySelector('b').textContent = u.D.n; this.bersV = -1; }
   avviso(t) { const e = $('avviso'); e.textContent = t; e.classList.remove('su'); void e.offsetWidth; e.classList.add('su'); }
@@ -58,7 +58,7 @@ ${disc ? `<button class="vai" id="ripr">${Tx`Riprendi dal livello ${disc.piano}`
   dice(chi, t, resta) { this.resta = resta; const e = $('voce'); e.innerHTML = `${chi ? `<b>${sicuro(chi)}</b>` : ''}<span>${sicuro(t)}</span>`; e.classList.add('su'); $('invito').classList.add('zitto'); this.voceT = 2.5 + t.length * .06; }
   update(dt) {
     if (this.voceT > 0 && (this.voceT -= dt) <= 0) { this.resta = 0; $('voce').classList.remove('su'); $('invito').classList.remove('zitto'); }
-    this.vita(dt); this.volano(dt);
+    this.vita(dt); this.volano(dt); if (this.giu) { const c = this.G.mischia?.cadutoCapo, d = Math.round((this.G.mappa.dist || 0) / 5) * 5, t = c ? Tx`La scala è aperta, a ${d} metri` : Tx`Il guardiano è a ${d} metri`; if (t !== this.metaT) { this.metaT = t; const e = $('meta'); e.textContent = t; e.classList.toggle('aperta', !!c); } }
     // vigore: due tacche, una per schivata. Sparisce quando è pieno da un po'
     const v = this.G.io.s.vig, K = MOTO.capriola.costo; if (v !== this.v) { this.v = v; for (let i = 0; i < 2; i++) { const k = Math.max(0, Math.min(1, (v - i * K) / K)), e = $('v' + i); e.style.setProperty('--k', k); e.classList.toggle('piena', k === 1); } }
     this.pieno = v >= MOTO.vigore ? (this.pieno || 0) + dt : 0; $('vigore').classList.toggle('su', this.pieno < 1.5);

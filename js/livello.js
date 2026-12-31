@@ -22,8 +22,12 @@ export class Livello {
   constructor(seme, piano) {
     this.seme = seme >>> 0; this.piano = piano; this.n = N; this.t = T;
     for (let k = 0; ; k++) { if (k > 40) throw new Error('livello impossibile: ' + seme); this.r = rng(hashStr(`${seme}/${piano}/${k}`)); if (this.pianta()) { this.tentativi = k + 1; break; } }
-    this.arreda(); this.ostacoli = this.muri(); this.popola();
+    this.arreda(); this.ostacoli = this.muri(); this.popola(); this.via = this.strada();
   }
+  // stanze e passaggi da attraversare per arrivare al guardiano: [stanza, passaggio, stanza, ...]. In quei punti il pavimento è crepato e la luce sale
+  strada() { const S = this.stanze, da = new Map([[0, null]]), costo = new Map([[0, 0]]), coda = [0]; while (coda.length) { coda.sort((a, b) => costo.get(a) - costo.get(b)); const n = coda.shift(); for (const { R, p } of S[n].vic) { const c = costo.get(n) + p.c.length + 6; if (c < (costo.get(R.n) ?? 1e9)) { costo.set(R.n, c); da.set(R.n, { n, p }); coda.push(R.n); } } } const o = [S[1]]; for (let q = da.get(1); q; q = da.get(q.n)) o.unshift(S[q.n], q.p); return o; }
+  // casella del passaggio p che tocca la stanza R, e le altre in ordine allontanandosi
+  daQui(p, R) { return p.a === R.n ? p.c : [...p.c].reverse(); }
   x(i) { return (i + .5) * T - LATO / 2; } i(x) { return Math.floor((x + LATO / 2) / T); }
   q(i, j) { return j * N + i; }
   dentro(i, j) { return i > 1 && j > 1 && i < N - 2 && j < N - 2; }

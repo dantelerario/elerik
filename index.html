@@ -6,7 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@400;500;600&family=IM+Fell+Double+Pica+SC&family=IM+Fell+Double+Pica:ital@0;1&display=swap">
 <script>
 // versione dei file: cambiarla a ogni pubblicazione evita che il browser mescoli moduli vecchi e nuovi
-window.V = '0.3.0';
+window.V = '0.3.1';
 { const im = { three: 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js' }; for (const m of 'abiti algebra andature arms arsenale beast build capelli case cavallo char comandi corpi creature cripta day drago env fauna flora foglio forme fx gesti gfx giocatore gioco hud icone lingua livello luce main mano mappa marcia misura models mondo mosse mostri moto nav nebbia nemici ostacoli paese partita rig sdf segni suoni telecamera terrain testa util volto worker'.split(' ')) im['./js/' + m + '.js'] = './js/' + m + '.js?v=' + V; const s = document.createElement('script'); s.type = 'importmap'; s.textContent = JSON.stringify({ imports: im }); document.head.append(s); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/ui.css?v=' + V; document.head.append(l); }
 </script></head>
 <body>
@@ -16,6 +16,8 @@ window.V = '0.3.0';
   <div id="mira"></div>
   <div id="luogo" aria-live="polite"></div>
   <canvas id="mappa" width="210" height="210" hidden></canvas>
+  <div id="meta" hidden></div>
+  <ul id="legenda" hidden><li class="g">Guardiano</li><li class="p">Porta da aprire</li><li class="r">Rifugio</li><li class="s">Scala per Malpasso</li></ul>
   <div id="capo" hidden><b></b><div class="riga"><i></i></div></div>
   <div id="bersaglio" hidden><b></b><div class="riga"><i></i></div></div>
   <div id="numeri" aria-hidden="true"></div>

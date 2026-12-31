@@ -80,6 +80,10 @@ h2 { margin: 0 0 22px; font: 400 52px/1 var(--ts); }
 @keyframes pronta { 0% { box-shadow: 0 0 0 2px var(--zolfo), 0 0 18px var(--zolfo); } }
 #mappa { position: absolute; right: 18px; top: 18px; opacity: .86; }
 #mappa.grande { background: rgb(8 10 15 / .74); right: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); opacity: .94; }
+#meta { position: absolute; right: 18px; top: 234px; width: 210px; text-align: center; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; color: #ffb79c; } #meta.aperta { color: var(--zolfo); }
+#legenda { position: absolute; left: 50%; top: calc(50% - 43vmin + 12px); transform: translateX(-50%); z-index: 1; list-style: none; margin: 0; padding: 0; display: flex; gap: 20px; font-size: 15px; white-space: nowrap; }
+#legenda li::before { content: ''; display: inline-block; width: 11px; height: 11px; margin-right: 7px; border-radius: 50%; background: var(--c); } #legenda .g { --c: #ff6a40; } #legenda .p { --c: var(--zolfo); } #legenda .r { --c: #8a6a3c; } #legenda .r::before { border-radius: 0; } #legenda .s { --c: #8fb0e0; }
+#hud:has(#legenda:not([hidden])) :is(#luogo, #mira) { visibility: hidden; }
 #capo { --k: 1; position: absolute; left: 50%; top: 26px; transform: translateX(-50%); width: min(560px, 62vw); text-align: center; }
 #capo b { display: block; font: 400 30px/1.1 var(--ts); margin-bottom: 7px; }
 :is(#capo, #bersaglio) .riga { height: 12px; background: rgb(10 13 18 / .8); box-shadow: 0 0 0 1px rgb(0 0 0 / .8); transform: skewX(-24deg); }

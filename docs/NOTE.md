@@ -1,6 +1,6 @@
 # Note di progetto
 
-Aggiornate alla versione 0.3.0, 31 dicembre 2026.
+Aggiornate alla versione 0.3.1, 31 dicembre 2026.
 
 ## Scelte di Dante
 - **Multigiocatore:** un server Node, fino a 20 persone. Il gioco da soli gira tutto nel browser, e i suoi personaggi si usano solo da soli.
@@ -20,6 +20,7 @@ Aggiornate alla versione 0.3.0, 31 dicembre 2026.
 - Paese dopo la pioggia: pozze, fango, nebbia bassa. Le finestre e i fuochi illuminano da lontano grazie alla mappa di luce, usata anche all'aperto.
 - Musica: chitarra a dodici corde in sei ottavi lenti, re minore con il mi acuto fermo sotto tutto il giro; flauto, tamburi lontani, voci. Fra un ascolto e l'altro restano undici secondi di solo ambiente.
 - **Livelli:** 400 metri per lato, 40 stanze di otto tipi più arrivo, sala del guardiano e due rifugi; dislivelli fino a 4,8 metri fra stanze vicine. Dall'arrivo alla scala ci sono da 360 a 860 metri di strada.
+- **Orientarsi:** le crepe luminose corrono solo lungo la strada più breve dall'arrivo al guardiano. Entrando in una stanza la mappa ne mostra tutte le porte. Una freccia sul bordo della mappa piccola indica il guardiano, poi la scala.
 - **Guardiani:** un corpo fra sette, un nome composto, due colpi di base e tre mosse pescate da sette. A metà vita si arrabbiano, vanno più in fretta e ne usano una quarta. I pericoli si leggono a terra; gli anelli si saltano o si schivano.
 - **Crescita provvisoria:** finché non ci sono oggetti, ogni guardiano abbattuto dà +10% di forza e +8% di vita fino al ritorno in paese.
 - **Spadone:** catena da tre colpi più quattro abilità (giro di lama, carica, squarciaterra, sentenza). La cura è il sesto tasto e rende il 38% della vita ogni 19 secondi.
@@ -62,6 +63,7 @@ Browser senza scheda grafica: valgono calcolo e triangoli, non i fotogrammi al s
 - Tasti riassegnabili: la tabella `AZIONI` in `comandi.js` è pronta, manca la finestra.
 
 ## Versioni
+- **0.3.1** Non ci si perde più: la mappa segna il guardiano e le porte ancora da aprire, e lungo la strada giusta il pavimento è crepato e fa luce. La scritta del livello non ricompare più uscendo dalla pausa.
 - **0.3.0** La grata si apre. Dieci livelli di cripte casuali, otto tipi di nemici, guardiani generati, vita, cura, quattro abilità dello spadone, mappa, rifugi con salvataggio, morte.
 - **0.2.0** Scatto, suoni, musica, volumi nelle opzioni. Villaggio rifatto: locanda, case a graticcio, casa abbandonata e casa bruciata, orto, cimitero con mausoleo, edera, pozze, nebbia, corvi, un cane, due abitanti in più.
 - **0.1.0** Motore copiato e pulito, Malpasso, telecamera, comandi, schivata, catena dello spadone sui fantocci, quattro abitanti.
