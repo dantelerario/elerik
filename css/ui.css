@@ -1,0 +1,68 @@
+/* Elerik: osso sul buio, e il giallo zolfo che sale da sotto. Niente cornici: il testo poggia sulla scena. */
+:root { --osso: #ddd8c8; --polvere: #a09c90; --zolfo: #c4cc58; --notte: #0b0e14; --f: 'Fira Sans Condensed', system-ui, sans-serif; --t: 'IM Fell Double Pica', 'Iowan Old Style', Georgia, serif; --ts: 'IM Fell Double Pica SC', var(--t); color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--notte); color: var(--osso); font: 400 16px/1.45 var(--f); overflow: hidden; user-select: none; -webkit-user-select: none; }
+button, select, input { font: inherit; color: inherit; }
+#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: 0; }
+
+#carico { position: fixed; inset: 0; z-index: 5; background: var(--notte); display: grid; place-content: center; gap: 18px; text-align: center; }
+#carico p { margin: 0; font: 400 24px/1.3 var(--t); color: var(--osso); max-width: 30ch; }
+#carico .riga { width: 220px; height: 2px; margin: 0 auto; background: #262b34; }
+#carico .riga i { display: block; height: 100%; background: var(--zolfo); transform: scaleX(0); transform-origin: left; transition: transform .25s; }
+#velo { position: fixed; inset: 0; z-index: 4; background: #05070a; opacity: 0; pointer-events: none; transition: opacity .4s; }
+#velo.su { opacity: 1; }
+
+/* schermata iniziale e pausa */
+#menu { position: fixed; inset: 0; z-index: 3; overflow-y: auto; }
+#menu.iniziale { background: linear-gradient(90deg, rgb(8 10 15 / .9) 0, rgb(8 10 15 / .66) 30%, rgb(8 10 15 / 0) 58%); }
+#menu.pausa { background: rgb(8 10 15 / .82); }
+#menu .col { min-height: 100%; width: min(470px, 100vw); padding: 36px 24px 28px clamp(24px, 6vw, 92px); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; box-sizing: content-box; }
+#menu.pausa .col { margin: 0 auto; padding-inline: 24px; }
+h1 { margin: 0 0 46px; font: 400 clamp(84px, 11vw, 132px)/.86 var(--ts); letter-spacing: .01em; display: flex; }
+h1 span { transform: translateY(calc(var(--i) * .07em)); color: color-mix(in oklab, var(--osso), #4c5230 calc(var(--i) * 15%)); }
+h2 { margin: 0 0 22px; font: 400 52px/1 var(--ts); }
+.sotto { margin: 0 0 26px; font: 400 23px/1.32 var(--t); max-width: 23ch; }
+.scelta { display: flex; gap: 22px; margin-bottom: 18px; }
+.scelta button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 4px 0; font-size: 18px; color: var(--polvere); cursor: pointer; }
+.scelta button:hover { color: var(--osso); }
+.scelta [aria-checked=true] { color: var(--osso); border-color: var(--zolfo); }
+.vai { background: var(--zolfo); color: #14170a; border: 0; border-radius: 3px; padding: 12px 26px 13px; font: 600 19px/1.2 var(--f); cursor: pointer; }
+.vai:hover { background: #d6de6c; }
+.piano { background: none; border: 0; padding: 6px 0; margin-top: 18px; color: var(--polvere); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.piano:hover { color: var(--osso); }
+:is(button, select, input):focus-visible { outline: 2px solid var(--osso); outline-offset: 3px; }
+.tasti { margin: 30px 0 0; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 9px 26px; }
+.tasti div { display: grid; gap: 1px; }
+.tasti dt { font-weight: 600; font-size: 15px; }
+.tasti dd { margin: 0; color: var(--polvere); font-size: 15px; line-height: 1.3; }
+.opz { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 12px 26px; }
+.opz label { display: grid; gap: 5px; font-size: 15px; color: var(--polvere); }
+.opz select { background: #171c26; border: 1px solid #39404d; border-radius: 3px; padding: 5px 8px; color: var(--osso); }
+.opz input { width: 150px; height: 30px; accent-color: var(--zolfo); }
+.nota { margin: 26px 0 0; color: var(--polvere); font-size: 14px; max-width: 44ch; }
+
+/* in gioco */
+#hud { position: fixed; inset: 0; z-index: 2; pointer-events: none; text-shadow: 0 1px 3px rgb(0 0 0 / .9); }
+#mira { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: var(--osso); box-shadow: 0 0 0 1.5px rgb(0 0 0 / .55); }
+#luogo { position: absolute; left: 0; right: 0; top: 15vh; text-align: center; opacity: 0; }
+#luogo b { display: block; font: 400 clamp(46px, 6vw, 74px)/1 var(--ts); }
+#luogo span { display: block; margin-top: 8px; font: 400 21px/1.3 var(--t); color: var(--osso); }
+#luogo.su { animation: luogo 5.5s both; }
+@keyframes luogo { 0% { opacity: 0; } 14%, 72% { opacity: 1; } 100% { opacity: 0; } }
+#vigore { position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); display: flex; gap: 5px; opacity: 0; transition: opacity .35s; }
+#vigore.su { opacity: 1; }
+#vigore i { --k: 1; width: 74px; height: 7px; background: linear-gradient(90deg, #8d9340 calc(var(--k) * 100%), rgb(10 13 18 / .75) 0); box-shadow: 0 0 0 1px rgb(0 0 0 / .7); transform: skewX(-24deg); }
+#vigore i.piena { background: var(--zolfo); }
+#invito { position: absolute; left: calc(50% + 30px); top: calc(50% + 14px); font-size: 18px; white-space: nowrap; transition: opacity .2s; }
+#invito.zitto { opacity: 0; }
+kbd { display: inline-block; min-width: 27px; padding: 1px 7px 2px; margin-right: 7px; text-align: center; font: 600 16px/1.4 var(--f); color: #14170a; background: var(--osso); border-radius: 3px; text-shadow: none; }
+#voce { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); width: min(620px, 92vw); padding: 14px 22px 16px; text-align: center; background: rgb(8 10 15 / .78); border-radius: 4px; opacity: 0; transition: opacity .25s; }
+#voce.su { opacity: 1; }
+#voce b { display: block; font: 400 19px/1.2 var(--t); color: var(--zolfo); margin-bottom: 3px; }
+#voce span { font: 400 22px/1.34 var(--t); }
+#fps { position: absolute; right: 14px; top: 12px; margin: 0; font: 400 14px/1.4 var(--f); text-align: right; color: var(--osso); }
+
+@media (max-height: 760px) { #menu .col { padding-block: 20px; } h1 { font-size: 96px; margin-bottom: 40px; } .sotto { font-size: 21px; margin-bottom: 14px; } .tasti { margin-top: 18px; gap: 6px 26px; } .opz, .nota { margin-top: 16px; } }
+@media (prefers-reduced-motion: reduce) { #luogo.su { animation-timing-function: step-end; } }

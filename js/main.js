@@ -1,0 +1,3 @@
+// Avvio. L'import è dinamico: anche un file mancante o un browser senza grafica 3D devono dare un messaggio leggibile.
+const guasto = e => { console.error(e); const c = document.getElementById('carico'); c.hidden = false; document.getElementById('cb').parentElement.hidden = true; document.getElementById('ct').textContent = /WebGL|context/i.test(String(e)) ? 'Il browser non riesce ad aprire la grafica 3D. Attiva l’accelerazione hardware e ricarica la pagina.' : 'Qualcosa si è rotto durante il caricamento. Ricarica la pagina.'; };
+try { const { Gioco } = await import('./gioco.js'), G = window.G = new Gioco(document.getElementById('gl')); G.avvia().catch(guasto); } catch (e) { guasto(e); }

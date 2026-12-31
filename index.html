@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><title>Elerik</title>
+<meta name="description" content="Elerik: dungeon crawler d’azione nel browser. Cento livelli sotto una chiesa in rovina.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0e14'/%3E%3Cpath d='M7 8h18M9 13.5h14M11 19h10M13 24.5h6' stroke='%23c4cc58' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@400;500;600&family=IM+Fell+Double+Pica+SC&family=IM+Fell+Double+Pica:ital@0;1&display=swap">
+<script>
+// versione dei file: cambiarla a ogni pubblicazione evita che il browser mescoli moduli vecchi e nuovi
+window.V = '0.1.0';
+{ const im = { three: 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js' }; for (const m of 'abiti algebra andature arms arsenale beast build capelli cavallo char comandi corpi day drago env flora forme fx gesti gfx giocatore gioco hud lingua luce main mano marcia misura models mondo mosse mostri moto nav ostacoli paese rig sdf telecamera terrain testa util volto worker'.split(' ')) im['./js/' + m + '.js'] = './js/' + m + '.js?v=' + V; const s = document.createElement('script'); s.type = 'importmap'; s.textContent = JSON.stringify({ imports: im }); document.head.append(s); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/ui.css?v=' + V; document.head.append(l); }
+</script></head>
+<body>
+<canvas id="gl"></canvas>
+<div id="carico"><p id="ct">Si scava</p><div class="riga"><i id="cb"></i></div></div>
+<div id="hud" hidden>
+  <div id="mira"></div>
+  <div id="luogo" aria-live="polite"></div>
+  <div id="vigore" aria-label="Vigore"><i id="v0"></i><i id="v1"></i></div>
+  <div id="invito" hidden></div>
+  <div id="voce" aria-live="polite"></div>
+  <pre id="fps" hidden></pre>
+</div>
+<div id="menu" hidden></div>
+<div id="velo"></div>
+<script type="module">import './js/main.js';</script>
+</body></html>

@@ -1,0 +1,47 @@
+// REGOLE. Come ci si muove: corsa, salto, schivata, vigore. Solo numeri: lo stesso passo gira nel browser e nel server.
+import { clamp, damp, angDiff } from './util.js';
+
+export const PASSO = 1 / 60; // le regole avanzano sempre di questo tempo, qualunque sia lo schermo
+export const CORPO = { r: .34, h: 1.8 };
+export const MOTO = {
+  corsa: 6.6, guardia: 5.6, indietro: .7, // metri al secondo; con l'arma alta si va più piano, all'indietro ancora di più
+  salto: 6.1, peso: 18, // il salto arriva a un metro
+  capriola: { t: .74, strada: 6, salvo: .56, costo: 50 }, // durata, metri, secondi in cui i colpi passano a vuoto, vigore speso
+  vigore: 100, ripresa: 7, // due capriole piene; una torna in circa sette secondi
+};
+export const corpo = (x = 0, y = 0, z = 0, yaw = 0) => ({ x, y, z, vx: 0, vy: 0, vz: 0, yaw, terra: true, vig: MOTO.vigore, cap: null, guardia: 0, freno: 1 });
+
+// c: ciò che chiede chi gioca. x, z: direzione nel mondo (lunghezza al più 1); mira: dove guarda; salta, schiva: richieste di questo passo
+// restituisce che cosa è successo: 'salto', 'atterra', 'capriola'
+export function muovi(s, c, W, dt = PASSO) {
+  let evento = ''; const K = MOTO.capriola;
+  s.vig = Math.min(MOTO.vigore, s.vig + (s.cap ? 0 : MOTO.ripresa * dt)); s.guardia = Math.max(0, s.guardia - dt);
+  let L = Math.hypot(c.x, c.z), mx = c.x, mz = c.z; if (L > 1) { mx /= L; mz /= L; L = 1; }
+
+  if (c.schiva && !s.cap && s.terra && s.vig >= K.costo) {
+    // senza direzione si rotola all'indietro, continuando a guardare avanti
+    const dietro = L < .1, a = dietro ? c.mira + Math.PI : Math.atan2(mx, mz);
+    s.cap = { t: 0, x: Math.sin(a), z: Math.cos(a), verso: dietro ? -1 : 1 }; s.yaw = dietro ? c.mira : a; s.vig -= K.costo; evento = 'capriola';
+  }
+  if (s.cap) {
+    // si parte forte e si rallenta; l'area sotto la curva è esattamente la strada della capriola
+    const v = K.strada / K.t * (1.4 - .8 * s.cap.t / K.t); s.vx = s.cap.x * v; s.vz = s.cap.z * v;
+    if ((s.cap.t += dt) >= K.t) s.cap = null;
+  } else {
+    const inGuardia = s.guardia > 0, avanti = mx * Math.sin(c.mira) + mz * Math.cos(c.mira), v = (inGuardia ? MOTO.guardia : MOTO.corsa) * (inGuardia && avanti < -.3 * L ? MOTO.indietro : 1) * s.freno, k = !s.terra ? 2.2 : L ? 13 : 17;
+    s.vx = damp(s.vx, mx * v, k, dt); s.vz = damp(s.vz, mz * v, k, dt);
+    const verso = inGuardia ? c.mira : L > .1 ? Math.atan2(mx, mz) : null; if (verso != null) s.yaw += angDiff(s.yaw, verso) * (1 - Math.exp(-(inGuardia ? 18 : 12) * dt));
+    if (c.salta && s.terra) { s.vy = MOTO.salto; s.terra = false; evento = 'salto'; }
+  }
+
+  // spostamento a pezzetti: a nessuna velocità si attraversa un muro sottile
+  const n = clamp(Math.ceil(Math.hypot(s.vx, s.vz) * dt / .15), 1, 12);
+  for (let i = 0; i < n; i++) { s.x += s.vx * dt / n; s.z += s.vz * dt / n; W.spingi(s, CORPO.r, s.y, CORPO.h); }
+
+  const g = W.suolo(s.x, s.z, s.y);
+  if (s.terra) { if (g < s.y - .6) { s.terra = false; s.vy = 0; } else s.y = damp(s.y, g, 24, dt); }
+  if (!s.terra) { s.vy -= MOTO.peso * dt; s.y += s.vy * dt; if (s.vy <= 0 && s.y <= g) { s.y = g; s.vy = 0; s.terra = true; evento ||= 'atterra'; } }
+  return evento;
+}
+// durante la prima parte della capriola i colpi passano a vuoto
+export const salvo = s => !!s.cap && s.cap.t < MOTO.capriola.salvo;

@@ -1,0 +1,10 @@
+node_modules/
+.DS_Store
+__pycache__/
+tools/banco/three/
+tools/banco/fira-sans-condensed/
+tools/banco/im-fell-double-pica/
+tools/banco/im-fell-double-pica-sc/
+tools/banco/srv_*
+tools/banco/pulita/
+*.tgz

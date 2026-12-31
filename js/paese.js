@@ -1,0 +1,177 @@
+// Malpasso, il paese sopra il dungeon: una piazza, poche case abitate, un cimitero e la chiesa in rovina da cui si scende.
+// Assi: x a destra, z verso l'ingresso del paese; la chiesa sta in fondo, a z negativa.
+import { Terrain, GN } from './terrain.js';
+import { tree, bush, rock, uvFromPos, Scatter, leafMat, VELO } from './flora.js';
+import { uber, toGeo } from './gfx.js';
+import * as BB from './build.js';
+import { Mondo } from './mondo.js';
+import { rng, hex, hyp, TAU, noise2 } from './util.js';
+const { MAT } = BB;
+
+export const ZOLFO = 0xccc46a; // la luce che sale da sotto: giallo zolfo, diversa dal blu della notte e dall'arancio dei fuochi
+MAT.pietra = { c: hex(0x5a5d64), l: 21, r: .92, m: 0, e: 0 }; MAT.concio = { c: hex(0x6e7076), l: 7, r: .88, m: 0, e: 0 }; // la chiesa è di pietra grigia: con i bracieri vicini non deve sembrare mattone
+const LUME = (c, e = 1) => ({ c: hex(c), l: 0, r: .5, m: 0, e });
+const MURO = 60, CHIESA = [0, -45], SCALA = { hx: 1.75, z0: -6.4, z1: 2.6, fondo: -5 };
+
+const Z = {
+  n: 'Malpasso', like: 'paese', size: 300, dng: 0,
+  ter: { seed: 23, f: .009, a: 7, base: 6, m: 16, mb: -.05, edge: 46, lit: .12, dust: .35 },
+  flats: [[0, 4, 50, 0, undefined, .3], [CHIESA[0], CHIESA[1], 24, 1.3, undefined, 0]],
+  roads: [{ p: [[0, 112], [6, 84], [2, 60], [0, 34], [0, 8]], w: 3.4 }, { p: [[0, 8], [-1, -10], [0, -22], [0, -31]], w: 3 }, { p: [[0, 6], [-9, 3], [-17, 0]], w: 2.2 }, { p: [[0, 6], [11, 5], [20, 9]], w: 2.2 }, { p: [[0, 26], [-10, 24], [-19, 21]], w: 2 }],
+  col: { lay: [12, 17, 14, 16, 13], tint: [0x585a48, 0x5a4c3c, 0x64646a, 0x77726c, 0x5c4e42, 0x5c5444, 0x888888] },
+  grass: { a: 0x4c5038, b: 0x665a40, c: 0x9a9468, h: .36, d: .7, w: .028 },
+  sky: { top: 0x10182c, mid: 0x3a4058, cl: 0x9088a0, cd: 0x2a2c3a, cov: .5, sun: [.42, .5, .3], sc: 0xc8b8c8, si: 2.4, fa: 0x4a5068, fb: 0x8c8090, fog: [.0052, .055, 0, .011], hs: 0x7c88ac, hg: 0x40403e, hi: 1.55, rim: 0x90a0c8, moon: 0xe4e8f4, disc: .045, lift: [.0, .006, .02], gain: [.98, .99, 1.04], exp: 1.85 },
+};
+
+// ---------- la chiesa ----------
+// locale: la facciata guarda +z; dentro la navata una scala scende sotto il pavimento
+function chiesa(g, x, y, z) {
+  const HW = 6.6, L = 13, r = rng(12), m = 'pietra', t = 'concio', box = (...a) => g.box(...a), h = { '-1': [9.4, 9.4, 9, 6.2, 7.6], 1: [9.4, 8.2, 4.4, 2.6, 5.4] };
+  g.gy = null; g.push(x, y, z); // il chiaroscuro si misura dal pavimento, non dallo scavo
+  // muri laterali a campate: contrafforte, davanzale, finestra stretta, chiave
+  for (const s of [-1, 1]) for (let i = 0; i <= 5; i++) {
+    const zp = -L + i * 5.2, a = h[s][i - 1] ?? 0, b = h[s][i] ?? 0, hp = Math.max(a, b) + .3;
+    box(s * HW, hp / 2 - .5, zp, .62, hp / 2 + .5, .55, t, { b: .07 }); box(s * (HW + 1), hp * .33 - .4, zp, .6, hp * .33 + .4, .45, m, { tp: .35, b: .08 }); g.cbox(s * (HW + .4), zp, 1.1, .55, -1, hp);
+    if (i === 5) continue; const zc = zp + 2.6, H = b;
+    box(s * HW, .9, zc, .42, 1.4, 2.1, m, { b: .05 }); box(s * HW, 2.38, zc, .52, .1, 1.1, t, { b: .03 });
+    for (const q of [-1, 1]) if (H > 2.6) box(s * HW, (2.2 + Math.min(H, 6.7)) / 2, zc + q * 1.45, .42, (Math.min(H, 6.7) - 2.2) / 2, .66, m, { b: .05 });
+    if (H > 6.6) { for (const q of [-1, 1]) g.beam([s * HW, 5.7, zc + q * .86], [s * HW, 6.95, zc], .4, t, .2); box(s * HW, (H + 6.7) / 2, zc, .42, (H - 6.7) / 2 + .05, 2.1, m, { b: .05 }); box(s * HW, H, zc, .55, .14, 2.3, t, { b: .04 }); }
+    else for (let k = 0; k < 5; k++) box(s * HW + r.r(-.2, .2), H + r.r(-.3, .15), zc + r.r(-1.8, 1.8), .38, r.r(.15, .4), r.r(.25, .5), m, { r: [r.r(-.2, .2), r.r(-.4, .4), r.r(-.2, .2)], b: .06 });
+    g.cbox(s * HW, zc, .5, 2.2, -1, H);
+  }
+  // abside: il rosone è l'unica cosa ancora intera
+  box(0, 2, -L, HW, 2.5, .5, m, { b: .06 }); for (const s of [-1, 1]) { box(s * 4.5, 7, -L, 2.1, 2.6, .5, m, { b: .06 }); for (let k = 0; k < 4; k++) box(s * (2.05 - k * .42), 8.65 + k * .28, -L, .34, .45, .5, t, { r: [0, 0, s * (.5 + k * .28)], b: .05 }); }
+  box(0, 9.95, -L, HW, .4, .5, m, { b: .06 }); g.gwall(0, 10.3, -L, HW, .45, 4.8, m); g.cbox(0, -L, HW, .7, -1, 14);
+  for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, b = (i + 1) / 16 * TAU, P = (q, R) => [Math.cos(q) * R, 6.9 + Math.sin(q) * R, -L + .05]; g.poly([P(a, .55), P(a, 2), P(b, 2), P(b, .55)], LUME(i % 2 ? ZOLFO : 0x8a7a30, i % 2 ? .5 : .32)); g.beam([...P(a, .5).slice(0, 2), -L + .1], [...P(a, 2.1).slice(0, 2), -L + .1], .05, t, .1); { const F = [P(a, 2.05), P(a, 3.5), P(b, 3.5), P(b, 2.05)], D = F.map(v => [v[0], v[1], -L - .05]); g.poly(F.slice().reverse(), m); g.poly(D, m); g.poly([P(a, 0), P(a, 2.1), P(b, 2.1)].map(v => [v[0], v[1], -L - .02]), 'dark'); } const p = P(a, 2.12), q = P(b, 2.12); g.beam([p[0], p[1], -L + .14], [q[0], q[1], -L + .14], .15, t, .26); }
+  g.poly(Array.from({ length: 12 }, (_, i) => { const a = i / 12 * TAU; return [Math.cos(a) * .55, 6.9 + Math.sin(a) * .55, -L + .07]; }), LUME(ZOLFO, .7)); g.light(0, 6.4, -L + 2.6, ZOLFO, 1.3, 17);
+  // facciata: portale a sesto acuto, timpano spezzato a destra
+  for (const s of [-1, 1]) { const H = s < 0 ? 9.6 : 7.2; box(s * 4.3, H / 2 - .5, L, 2.3, H / 2 + .5, .55, m, { b: .06 }); g.cbox(s * 4.3, L, 2.3, .7, -1, H); for (let k = 0; k < 3; k++) box(s * (2.05 + k * .26), 2 - k * .05, L + .3 + k * .22, .14, 2.6, .16, t, { b: .04 }); }
+  for (const s of [-1, 1]) for (let k = 0; k < 5; k++) { const a = k / 5, b = (k + 1) / 5, P = q => [s * 2 * Math.cos(q * 1.32), 4.5 + 2.5 * Math.sin(q * 1.32) ** .9, L + .12]; g.beam(P(a), P(b), .26, t, .7); }
+  box(-1.1, 8.3, L, 1.2, 1.3, .5, m, { b: .06 }); box(.9, 7.6, L, .9, .5, .5, m, { b: .06, r: [0, 0, -.12] }); g.poly([[-HW, 9.6, L + .5], [-.3, 9.6, L + .5], [-.9, 13, L + .5]], m); g.poly([[-.3, 9.6, L - .5], [-HW, 9.6, L - .5], [-.9, 13, L - .5]], m); g.beam([-HW - .2, 9.6, L], [-.8, 13.2, L], .5, t, .22);
+  g.push(-1.72, .1, L - .1, -1.15); BB.door(g, 1.05, 0, 0, 1.9, 4.2, 0, 'plankD'); g.pop(); g.cbox(-1.2, L - 1, .25, .9, 0, 4); // un battente resta appeso
+  g.push(.8, .16, L - 3.2, .5); box(0, .06, 0, .95, .07, 2, 'plankD', { r: [.05, 0, .03], b: .02 }); for (const q of [-1.2, 1.2]) box(0, .15, q, .9, .02, .08, 'iron', { b: .01 }); g.pop(); // l'altro è a terra
+  for (let k = 0; k < 3; k++) { box(0, -.1 - k * .22, L + 1 + k * .5, 3.2 + k * .5, .2, .5 + k * .02, t, { b: .04 }); g.cbox(0, L + 1 + k * .5, 3.2 + k * .5, .52, -1.4, .1 - k * .22); }
+  // tetto: capriate annerite, qualche lastra ancora su
+  for (let i = 0; i < 4; i++) { const zz = -L + 1.6 + i * 4.2, rot = i === 3; for (const s of [-1, 1]) if (!(rot && s > 0)) g.beam([s * (HW + .3), 9.2, zz], [rot ? -1.6 : 0, rot ? 12.4 : 14.2, zz], .16, 'timberD', .24); if (i < 3) { g.beam([-HW * .62, 11.1, zz], [HW * .62, 11.1, zz], .12, 'timberD', .16); } }
+  for (const [s, a, b, u0, u1] of [[-1, -L, -5.5, 0, 1], [-1, -5.5, -1.5, 0, .55], [1, -L, -8.4, 0, .8], [-1, -1.5, 1.6, 0, .3]]) { const P = (u, zz, d = 0) => [s * (HW + .7) * (1 - u), 9 + 5.5 * u + d, zz]; const q = [P(u0, a, .3), P(u0, b, .3), P(u1, b, .3), P(u1, a, .3)], w = [P(u0, a), P(u0, b), P(u1, b), P(u1, a)]; g.poly(s > 0 ? [...q].reverse() : q, 'slate', [.85, .85, 1, 1]); g.poly(s > 0 ? w : [...w].reverse(), 'timberD', .6); g.beam(P(u0, b, .15), P(u1, b, .15), .12, 'timberD', .2); }
+  // pavimento a lastre attorno alla scala
+  const S = SCALA, lastra = (cx, cz, hx, hz) => { box(cx, -.22, cz, hx, .34, hz, 'cobble', { b: .03, f: 63 }); g.cbox(cx, cz, hx, hz, -.45, .12); };
+  for (const s of [-1, 1]) lastra(s * (S.hx + HW) / 2, 0, (HW - S.hx) / 2, L); lastra(0, (S.z1 + L) / 2, S.hx, (L - S.z1) / 2); lastra(0, (S.z0 - L) / 2, S.hx, (L + S.z0) / 2);
+  // la scala
+  const n = 20, dz = (S.z1 - S.z0) / n, dy = -S.fondo / n; for (let i = 0; i < n; i++) { const yy = -dy * (i + .4), zz = S.z1 - (i + .5) * dz; box(0, yy - 1, zz, S.hx, 1, dz / 2 + .03, i % 2 ? 'stone' : t, { b: .035, f: 63 }); }
+  g.ramp(0, (S.z0 + S.z1) / 2, S.hx, (S.z1 - S.z0) / 2, S.fondo + dy * .5, -.02);
+  for (const s of [-1, 1]) { box(s * (S.hx + .22), -4.2, -4.2, .24, 3.95, 7.1, 'brickD', { b: .03 }); g.cbox(s * (S.hx + .22), -4.2, .24, 7.1, -9, -.35); }
+  box(0, S.fondo - .4, -8.8, S.hx, .4, 2.6, 'cobble', { b: .02 }); g.cbox(0, -8.8, S.hx, 2.6, -9, S.fondo); box(0, -1.55, S.z0 - .3, S.hx, 1.05, .35, t, { b: .05 }); for (const s of [-1, 1]) box(s * 1.45, -3.9, S.z0 - .3, .32, 1.35, .42, t, { b: .05 });
+  // in fondo: una grata, e dietro la luce di sotto
+  for (let i = -4; i <= 4; i++) box(i * .4, -3.6, -10.2, .045, 1.5, .045, 'iron', { b: .01 }); for (const yy of [-4.6, -3.5, -2.5]) box(0, yy, -10.2, S.hx, .055, .06, 'iron', { b: .01 }); box(0, -3.4, -10.13, .22, .28, .09, 'iron', { b: .03 }); g.cbox(0, -10.2, S.hx, .2, -9, -.4);
+  g.poly([[-S.hx, -5, -11.3], [S.hx, -5, -11.3], [S.hx, -.5, -11.3], [-S.hx, -.5, -11.3]], LUME(0x5c6428, .42), [1.7, 1.7, .08, .08]);
+  g.light(0, -3.2, -9.2, ZOLFO, .75, 12); g.light(0, -1.4, -3, ZOLFO, .6, 10); g.smoke.push(g.w([0, -4.9, -9]), g.w([.4, -2.6, -4]));
+  // parapetto rotto, candele di chi è sceso, panche spinte da parte
+  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { if (s > 0 && i > 3) continue; const zz = S.z0 + .5 + i * 1.55; box(s * (S.hx + .24), .52, zz, .1, .42, .1, t, { b: .03 }); if (i < 5 && !(s > 0 && i > 2)) { box(s * (S.hx + .24), .98, zz + .78, .15, .08, .82, t, { b: .03 }); g.cbox(s * (S.hx + .24), zz + .78, .16, .85, .1, 1.06); } }
+  for (const [cx, cz, k] of [[-2.6, 3.2, 5], [2.7, 3.4, 4], [-3.1, -6.4, 3], [4.9, 6.6, 4]]) for (let i = 0; i < k; i++) { const a = i * 2.4, d = .1 + i * .09, hh = .1 + r() * .22; g.lathe(cx + Math.cos(a) * d, cz + Math.sin(a) * d, [[.12, .05], [.12 + hh, .04], [.12 + hh, 0]], 6, 'bone'); g.fires.push({ p: g.w([cx + Math.cos(a) * d, .13 + hh, cz + Math.sin(a) * d]), s: .16, c: 0 }); if (!i) g.light(cx, .7, cz, 0xffa04a, .5, 7); }
+  for (const [cx, cz, a, b] of [[-4.4, 8.6, .15, 0], [-4.6, 6.4, -.1, 0], [4.3, 9.2, -.3, 0], [4.7, 2, 1.4, .5], [-4.5, 1.4, 1.7, 0]]) { g.push(cx, .12, cz, a); if (b) g.T = BB.tilt(g.T, 0, 1.1); box(0, .48, 0, 1.25, .05, .24, 'plankD', { b: .02 }); box(0, .85, -.24, 1.25, .2, .04, 'plankD', { r: [-.12, 0, 0], b: .02 }); for (const s of [-1, 1]) box(s * 1.15, .42, -.05, .06, .42, .28, 'timberD', { b: .02 }); g.cbox(0, 0, 1.25, .3, 0, .95); g.pop(); }
+  box(0, .62, -L + 1.7, 1.5, .5, .6, t, { b: .06 }); box(0, 1.16, -L + 1.7, 1.75, .08, .75, 'stone', { b: .04 }); g.cbox(0, -L + 1.7, 1.75, .75, 0, 1.24);
+  for (let i = 0; i < 46; i++) { const s = r() < .6 ? 1 : -1, cx = s * r.r(3, HW + 2.8), cz = r.r(-4, L + 3), q = r.r(.14, .46); if (Math.abs(cx) < 2.6 || Math.abs(cx) > HW - .3 && Math.abs(cx) < HW + .5) continue; box(cx, q * .4 + (Math.abs(cx) < HW ? .1 : -.75), cz, q, q * .7, q * .85, i % 3 ? m : t, { r: [r.r(-.5, .5), r() * 3, r.r(-.5, .5)], b: .06 }); }
+  // campanile
+  g.push(-HW - 3.3, 0, L - 2.4); const T = 2.9, Ht = 17; box(0, 1, 0, T + .4, 2.4, T + .4, m, { b: .2 }); box(0, Ht / 2, 0, T, Ht / 2, T, m, { b: .08 }); for (const yy of [6.4, 11.6, Ht]) box(0, yy, 0, T + .2, .17, T + .2, t, { b: .05 }); for (const a of [-1, 1]) for (const b of [-1, 1]) box(a * T, Ht / 2 - .4, b * T, .42, Ht / 2, .42, t, { b: .07 });
+  for (let i = 0; i < 4; i++) { g.push(0, 0, 0, i * Math.PI / 2); for (const q of [-.95, .95]) { box(q, 13.9, T - .02, .52, 1.35, .09, 'dark', { b: .01 }); for (let k = 0; k < 4; k++) box(q, 13 + k * .6, T + .06, .5, .05, .1, 'timberD', { r: [.5, 0, 0], b: .01 }); g.beam([q - .55, 15.1, T + .06], [q, 15.8, T + .06], .1, t, .14); g.beam([q + .55, 15.1, T + .06], [q, 15.8, T + .06], .1, t, .14); } box(0, 8.8, T + .02, .16, .8, .08, 'dark', { b: .01 });
+    if (i !== 1) { const w = T + .6; g.poly([[-w, Ht + .1, w], [w, Ht + .1, w], [0, Ht + 7.4, 0]], 'slate', [.8, .8, 1.1]); } g.beam([(T + .6), Ht + .1, (T + .6)], [0, Ht + 7.5, 0], .13, 'timberD', .18); g.pop(); }
+  box(.12, Ht + 8.3, 0, .06, 1.1, .06, 'iron', { r: [0, 0, -.16] }); box(.22, Ht + 8.7, 0, .5, .06, .06, 'iron', { r: [0, 0, -.16] }); g.cbox(0, 0, T + .4, T + .4, -1, Ht); g.pop();
+  g.pop();
+}
+
+// ---------- pezzi della piazza ----------
+function fucina(g, x, y, z, ry) {
+  g.push(x, y, z, ry); const b = (...a) => g.box(...a);
+  for (const [px, pz, hh] of [[-2.6, 1.9, 2.5], [2.6, 1.9, 2.5], [-2.6, -1.9, 3.2], [2.6, -1.9, 3.2]]) { b(px, hh / 2, pz, .12, hh / 2, .12, 'timber', { b: .02 }); g.cbox(px, pz, .14, .14, 0, 2.6); }
+  g.poly([[-3.1, 2.45, 2.5], [3.1, 2.45, 2.5], [3.1, 3.5, -2.5], [-3.1, 3.5, -2.5]], 'shingleD', [.85, .85, 1, 1]); g.poly([[-3.1, 3.38, -2.5], [3.1, 3.38, -2.5], [3.1, 2.33, 2.5], [-3.1, 2.33, 2.5]], 'timberD', .6); for (let i = 0; i < 5; i++) g.beam([-2.9 + i * 1.45, 2.36, 2.45], [-2.9 + i * 1.45, 3.4, -2.45], .06, 'timber', .1); g.beam([-3.1, 2.38, 2.4], [3.1, 2.38, 2.4], .09, 'timber', .13);
+  b(-1.1, .55, -1.35, 1.05, .6, .7, 'brickD', { b: .05 }); g.disk(-1.1, 1.17, -1.3, .55, 9, LUME(0xff6a20, .9)); b(-1.1, 2.6, -1.7, .7, 1.3, .4, 'brickD', { tp: .3, b: .05 }); b(-1.1, 4.2, -1.8, .34, 1, .32, 'brickD', { b: .05 }); g.fire(-1.1, 1.18, -1.25, .55, 0xff7a28); g.light(-1.1, 1.7, -.6, 0xff8a3a, 1.5, 12); g.smoke.push(g.w([-1.1, 5.2, -1.8])); g.cbox(-1.1, -1.45, 1.1, .8, 0, 3);
+  b(.7, .3, .1, .3, .32, .26, 'timberD', { b: .04 }); b(.7, .72, .1, .17, .12, .14, 'iron', { b: .03 }); b(.7, .9, .1, .42, .09, .17, 'iron', { b: .03 }); b(1.24, .9, .1, .2, .05, .08, 'iron', { tp: .5, b: .02 }); g.ccyl(.7, .1, .42, 0, 1);
+  BB.barrel(g, 2, -1.2, .95); g.disk(2, .8, -1.2, .25, 9, 'dark'); b(2.45, 1.5, .3, .05, .5, .9, 'plank', { b: .02 }); for (let i = 0; i < 5; i++) b(2.36, 1.55 + (i % 2) * .12, -.4 + i * .34, .025, .34, .035, i % 2 ? 'iron' : 'timber', { b: .01 }); BB.crate(g, -2.1, .7, .34, .3); g.pop();
+}
+// lampione: palo storto, lanterna appesa
+function lampione(g, x, z, ry) {
+  g.push(x, g.gy(x, z), z, ry); const s = Math.sin(x * 7) * .1; g.beam([0, -.3, 0], [s, 2.95, .04], .065, 'timberD', .075); g.beam([s, 2.8, 0], [s, 2.86, .72], .04, 'timberD', .05); g.beam([s, 2.3, .02], [s, 2.8, .42], .028, 'timberD', .035);
+  g.box(s, 2.7, .66, .008, .12, .008, 'iron', { b: .002 }); g.box(s, 2.56, .66, .12, .025, .12, 'iron', { b: .008, tp: .3, tz: 1 }); g.box(s, 2.24, .66, .11, .02, .11, 'iron', { b: .006 }); g.box(s, 2.4, .66, .062, .11, .062, LUME(0xffb258, .95), { b: .02 }); for (const a of [-1, 1]) for (const b of [-1, 1]) g.box(s + a * .09, 2.4, .66 + b * .09, .01, .14, .01, 'iron', { b: .003 });
+  g.light(s, 2.2, .7, 0xffa24c, .95, 9); g.ccyl(0, 0, .14, 0, 3); g.pop();
+}
+// il santo senza testa: nessuno ricorda chi fosse
+function santo(g, x, z, ry) {
+  g.push(x, g.gy(x, z), z, ry); const t = 'stone', d = 'stoneD'; for (let i = 0; i < 2; i++) g.box(0, .16 + i * .3, 0, 1.25 - i * .3, .17, 1.25 - i * .3, d, { b: .05 }); g.cbox(0, 0, 1.25, 1.25, -1, .62); g.box(0, 1.15, 0, .62, .6, .62, t, { b: .05, tp: .06, tz: 1 }); g.box(0, 1.78, 0, .74, .09, .74, d, { b: .04 }); g.cbox(0, 0, .7, .7, 0, 4.4);
+  g.lathe(0, 0, [[1.86, .44], [2.3, .36], [2.95, .27], [3.3, .29], [3.55, .24], [3.68, .1], [3.72, 0]], 13, t, { wob: .07 }); for (const s of [-1, 1]) { g.beam([s * .27, 3.45, 0], [s * .34, 2.95, .14], .095, t, .1); g.beam([s * .34, 2.95, .14], [s * .06, 2.84, .33], .078, t, .08); } g.beam([.03, 2.0, .36], [.03, 3.05, .36], .035, d, .035); g.box(.03, 2.75, .37, .15, .028, .028, d, { b: .008 });
+  g.push(1.5, 0, .9, 1); g.box(0, .16, 0, .15, .19, .17, t, { r: [.6, .4, 1], b: .09 }); g.pop(); for (let i = 0; i < 5; i++) { const a = i * 1.9, q = .72 + (i % 2) * .18; g.lathe(Math.cos(a) * q, .95 + Math.sin(a) * .1, [[.62, .04], [.7 + (i % 3) * .06, .035], [.7 + (i % 3) * .06, 0]], 6, 'bone'); g.fires.push({ p: g.w([Math.cos(a) * q, .72 + (i % 3) * .06, .95 + Math.sin(a) * .1]), s: .14, c: 0 }); } g.light(0, 1.2, 1.3, 0xffa04a, .55, 7); g.pop();
+}
+function bacheca(g, x, z, ry) { g.push(x, g.gy(x, z), z, ry); for (const s of [-1, 1]) { g.box(s * .85, 1, 0, .065, 1.15, .065, 'timberD', { b: .015 }); g.ccyl(s * .85, 0, .12, 0, 2); } g.box(0, 1.35, 0, .8, .52, .04, 'plank', { b: .01 }); g.poly([[-1.08, 1.98, .3], [1.08, 1.98, .3], [1.08, 2.24, -.04], [-1.08, 2.24, -.04]], 'shingleD'); g.poly([[1.08, 1.98, -.38], [-1.08, 1.98, -.38], [-1.08, 2.24, -.04], [1.08, 2.24, -.04]], 'shingleD'); g.poly([[-1.08, 2.2, -.04], [1.08, 2.2, -.04], [1.08, 1.94, .3], [-1.08, 1.94, .3]], 'timberD', .6); for (const [a, b, w, h, q] of [[-.5, 1.45, .17, .23, .05], [-.05, 1.3, .2, .27, -.06], [.42, 1.5, .16, .2, .1], [.5, 1.08, .14, .16, -.12], [-.48, 1.02, .19, .13, .02]]) g.box(a, b, .05, w, h, .006, { c: hex(0xa89c80), l: 1, r: .95, m: 0, e: 0 }, { r: [0, 0, q], b: .002 }); g.cbox(0, 0, .85, .08, .8, 2.1); g.pop(); }
+function stenditoio(g, a, b) { const y0 = g.gy(...a), y1 = g.gy(...b), P = t => [a[0] + (b[0] - a[0]) * t, y0 + (y1 - y0) * t + 2.05 - .35 * Math.sin(t * Math.PI), a[1] + (b[1] - a[1]) * t], L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (const [p, y] of [[a, y0], [b, y1]]) { g.beam([p[0], y - .3, p[1]], [p[0], y + 2.15, p[1]], .06, 'timberD', .06); g.ccyl(p[0], p[1], .12, y, y + 2); } for (let i = 0; i < 10; i++) g.beam(P(i / 10), P((i + 1) / 10), .012, 'timberD', .012); for (const [t, w, h, c] of [[.16, .9, 1.25, 0x8a8474], [.42, .62, .85, 0x6a4a3a], [.6, .5, .95, 0x7a7668], [.82, .8, 1.15, 0x5a6058]]) { const M = { c: hex(c), l: 1, r: .95, m: 0, e: 0 }, d = w / L / 2, p = P(t - d), q = P(t + d), k = [p, q, [q[0], q[1] - h, q[2]], [p[0], p[1] - h * .94, p[2]]]; g.poly(k, M, [1, 1, .75, .75]); g.poly(k.slice().reverse(), M, [.75, .75, 1, 1]); } }
+function tronco(g, x, z, ry, l = 1.1) { g.push(x, g.gy(x, z), z, ry); g.beam([-l, .24, 0], [l, .24, 0], .24, { c: hex(0x4a3a2c), l: 11, r: .95, m: 0, e: 0 }); for (const s of [-1, 1]) g.box(s * (l + .01), .24, 0, .02, .19, .19, { c: [.5, .4, .28], l: 19, r: .9, m: 0, e: 0 }, { b: .02 }); g.cbox(0, 0, l, .24, 0, .48); g.pop(); }
+function legnaia(g, x, z, ry) { g.push(x, g.gy(x, z), z, ry); for (let j = 0; j < 4; j++) for (let i = 0; i < 7 - j; i++) g.beam([-.95 + i * .29 + j * .145, .14 + j * .25, -.45], [-.95 + i * .29 + j * .145, .14 + j * .25, .45], .13, { c: hex(i % 2 ? 0x54432f : 0x463628), l: 11, r: .95, m: 0, e: 0 }); g.cbox(0, 0, 1.1, .5, 0, 1); g.pop(); }
+// fantoccio da allenamento: un pezzo a parte, perché quando lo si colpisce oscilla
+function fantoccio(W, x, z) {
+  const g = new BB.Geo(), y = W.h(x, z), paglia = { ...MAT.hay }; g.lathe(0, 0, [[-.3, .09], [1.1, .08]], 7, 'timber'); g.lathe(0, 0, [[.62, .16], [.8, .27], [1.15, .3], [1.42, .24], [1.5, .1]], 11, paglia, { wob: .12 }); g.beam([-.62, 1.3, 0], [.62, 1.3, 0], .055, 'timber'); for (const s of [-1, 1]) g.lathe(s * .5, 0, [[1.17, .02], [1.22, .11], [1.38, .11], [1.43, .02]], 8, paglia); g.lathe(0, 0, [[1.5, .08], [1.58, .15], [1.74, .165], [1.86, .1], [1.88, 0]], 10, { c: hex(0x8a7654), l: 1, r: .95, m: 0, e: 0 }); for (const yy of [.86, 1.12]) g.lathe(0, 0, [[yy, .31], [yy + .05, .315]], 11, 'leather'); g.box(0, 1.12, .29, .1, .1, .02, { c: hex(0x7a2c20), l: 1, r: .9, m: 0, e: 0 }, { b: .01 });
+  const m = W.pezzo(g, x, y, z, Math.atan2(-x, 6 - z)); W.O.metti([{ t: 1, x, z, r: .3, y0: y - 1, y1: y + 1.9, tronco: 1, vetro: 1 }]); W.cose.push({ k: 'fantoccio', x, y, z, r: .34, m, a: 0, v: 0, dx: 0, dz: 0 });
+}
+
+export async function paese(avanza = async () => { }, q = 2) {
+  const W = new Mondo('paese', Z), r = rng(77);
+  await avanza('Il terreno prende forma', .1); const T = new Terrain(Z);
+  // lo scavo sotto la chiesa: il pavimento della navata ne copre i bordi
+  const cy = Z.flats[1].y, cell = T.cell; for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const x = i * cell - T.h2 - CHIESA[0], z = j * cell - T.h2 - CHIESA[1]; if (Math.abs(x) < SCALA.hx + .45 && z > -11.6 && z < SCALA.z1 - .35) T.H[j * GN + i] = cy - 9; else if (Math.abs(x) < 6.4 && Math.abs(z) < 12.9) T.H[j * GN + i] = cy - .3; }
+  W.terreno(T, 74); await avanza('Si accendono i lumi', .3);
+
+  let g = W.geo(); chiesa(g, CHIESA[0], cy, CHIESA[1]); W.posa(g);
+  // case rivolte alla piazza; l'ultima cifra dice se è grande
+  const presi = [[0, 6, 5], [...CHIESA, 19], [-10, -36, 6]], casa = (x, z, seme, big = 0, st = 'graticcio', verso = [0, 5]) => { const q2 = W.geo(); BB.house(q2, x, z, Math.atan2(verso[0] - x, verso[1] - z), st, seme, big); W.posa(q2); T.stamp(x, z, big ? 12 : 8, 3, .4, .45, 1); presi.push([x, z, big ? 11.5 : 7]); };
+  casa(-25, 1, 5, 1); casa(23, -14, 3); casa(-23, 24, 8, 0, 'graticcio', [-4, 20]); casa(18, 30, 11, 0, 'graticcio', [2, 24]); casa(-27, -19, 14, 0, 'graticcio', [-6, -8]); casa(33, 13, 6, 0, 'graticcio', [10, 8]); casa(-13, 44, 17, 0, 'graticcio', [2, 38]);
+  await avanza('Si accendono i lumi', .42);
+
+  // il selciato è consumato: chiazze di terra dove le lastre mancano, una soglia di pietra davanti alla chiesa
+  T.stamp(0, -29, 8, 0, .95, .5); for (let i = 0; i < 26; i++) { const a = r() * TAU, d = 5 + r() * 14; T.stamp(Math.sin(a) * d, 4 + Math.cos(a) * d, r.r(1.4, 3.4), 0, .12, .2, 1); }
+  g = W.geo(); BB.well(g, 0, 6); fucina(g, 22, W.h(22, 5), 5, -Math.PI / 2 - .12); presi.push([22, 5, 5]);
+  BB.campfire(g, 8.5, 13.5); tronco(g, 8.2, 16, .1); tronco(g, 11.2, 13.2, 1.5); tronco(g, 6, 12.2, 2.3, .9); presi.push([8.5, 13.5, 4]);
+  BB.cart(g, -10.5, 12, 2.3); legnaia(g, -17.6, 9.4, .3); BB.stall(g, -9, -7.5, .75, hex(0x7a5a3a), 0); presi.push([-10.5, 12, 3], [-9, -7.5, 3], [-17.6, 9.4, 2]);
+  for (const [x, z, k] of [[-14.6, -5.2, 0], [-15.4, -4.4, 1], [14, -8.4, 0], [16.2, 21.8, 1], [15.4, 22.6, 0], [-16.4, 16.2, 1], [4.6, 33, 1]]) { const y = W.h(x, z); g.push(0, y, 0); k ? (BB.crate(g, x, z, .44, x), BB.crate(g, x + .15, z + .1, .3, z, .88)) : (BB.barrel(g, x, z), BB.barrel(g, x + .82, z + .25, .88)); g.pop(); presi.push([x, z, 1.4]); }
+  for (const [x, z] of [[-4.6, -28.6], [4.6, -28.6], [-3.9, 37.5], [3.9, 37.5]]) { BB.brazier(g, x, W.h(x, z), z, .85); g.lights[g.lights.length - 1].i = .72; presi.push([x, z, 1.2]); }
+  for (const [x, z, a] of [[-3.4, -11, 1.6], [3.4, -18.5, -1.6], [-7.6, 19, .8], [13.6, -.6, -1], [-15.4, -11.6, .6], [3.6, 25.4, -1.6], [-9.5, 33, 1.2]]) { lampione(g, x, z, a); presi.push([x, z, 1]); }
+  santo(g, 6.2, -13.5, -.5); presi.push([6.2, -13.5, 2.4]); bacheca(g, -5.6, -2.4, .8); presi.push([-5.6, -2.4, 1.6]);
+  stenditoio(g, [-19.5, 12.6], [-13.4, 15.8]); presi.push([-16.5, 14.2, 3.4]); BB.cart(g, 27, -4.5, -.8); presi.push([27, -4.5, 3]); legnaia(g, 28.4, 20.4, 1.2); presi.push([28.4, 20.4, 2]);
+  for (const [x, z, s] of [[-31, 11, 1.2], [-28.6, 12.6, .9], [30, -6.6, 1]]) { g.push(x, W.h(x, z), z, x); g.lathe(0, 0, [[-.2, 1.5 * s], [.7 * s, 1.55 * s], [1.6 * s, 1.1 * s], [2.2 * s, .4 * s], [2.35 * s, 0]], 13, 'hay', { wob: .12 }); g.ccyl(0, 0, 1.5 * s, 0, 2 * s); g.pop(); presi.push([x, z, 2]); }
+  BB.fence(g, [-34, 6], [-25, 9.5]); BB.fence(g, [-34, 6], [-36, 15]); BB.fence(g, [24, -22], [34, -17]); BB.fence(g, [34, -17], [37, -8]); BB.fence(g, [10, 34], [12, 42]); BB.fence(g, [12, 42], [22, 42]);
+  W.posa(g);
+
+  // cimitero, a sinistra della chiesa
+  g = W.geo(); for (let i = 0; i < 30; i++) { const x = -21 - (i % 5) * 3.1 + r.r(-.35, .35), z = -57 + Math.floor(i / 5) * 4.2 + r.r(-.4, .4); if (r() < .16 || hyp(x, z, 0, 0) > MURO - 3) continue; BB.grave(g, x, z, r.r(-.12, .12), r.i(0, 5)); presi.push([x, z, 1]); }
+  BB.fence(g, [-17.6, -58], [-17.6, -45]); BB.fence(g, [-17.6, -40], [-17.6, -33]); BB.fence(g, [-17.6, -33], [-37, -33]); BB.brazier(g, -19.4, W.h(-19.4, -42.5), -42.5, .8, 0x9ab0ff); W.posa(g);
+
+  // muretto a secco attorno al paese, con la porta a sud
+  g = W.geo(); const n = 92; for (let i = 0; i < n; i++) { const a = i / n * TAU, x = Math.sin(a) * MURO, z = Math.cos(a) * MURO; if (Math.abs(((a + Math.PI) % TAU) - Math.PI) < .075) continue; const y = W.h(x, z), l = MURO * Math.PI / n, hh = .75 + .3 * noise2(i * .7, 3), giu = noise2(i * .31, 9) > .46; g.push(x, y, z, a);
+    if (!giu) { g.box(0, hh * .45 - .2, 0, l + .06, hh * .55 + .2, .42, 'stoneD', { b: .1, tp: .06 }); for (let k = 0; k < 4; k++) g.box((k - 1.5) * l * .5, hh + .06, r.r(-.06, .06), l * .26, .13 + r() * .07, .4, k % 2 ? 'stoneM' : 'stone', { r: [r.r(-.06, .06), r.r(-.1, .1), r.r(-.07, .07)], b: .06 }); } else for (let k = 0; k < 6; k++) g.box(r.r(-l, l), .12, r.r(-.9, .9), r.r(.16, .4), r.r(.12, .25), r.r(.16, .34), k % 2 ? 'stoneM' : 'stoneD', { r: [r.r(-.4, .4), r() * 3, r.r(-.4, .4)], b: .07 });
+    g.col.push({ t: 0, x, z, hx: l + .3, hz: .45, a, y0: y - 3, y1: y + 6, vetro: 1 }); g.pop(); } W.posa(g);
+  g = W.geo(); BB.arch(g, 0, MURO, 0, 1.15, 'stoneD'); for (const s of [-1, 1]) BB.brazier(g, s * 4.6, W.h(s * 4.6, MURO - 3), MURO - 3, 1.1); g.push(0, W.h(0, MURO + 5), MURO + 5); for (let i = 0; i < 9; i++) g.box((i - 4) * .8, .5 + .4 * Math.sin(i * 2), Math.sin(i * 5) * .8, .7, .7 + .3 * Math.sin(i * 3), .8, 'rock', { r: [i, i * 2, i * .7], b: .16 }); g.col.push({ t: 0, x: 0, z: MURO + 3.4, hx: 6, hz: .6, a: 0, y0: -9, y1: 40, vetro: 1 }); g.pop(); W.posa(g);
+
+  for (const [x, z] of [[-4.5, 24.5], [-1.4, 26.2], [-7.4, 26.6]]) { fantoccio(W, x, z); presi.push([x, z, 1.5]); }
+
+  // bosco spoglio: fitto fuori dal muro, qualche albero dentro
+  await avanza('Cresce il bosco', .55); const S = W.S = new Scatter(40), im = [uber({ uv: 1, rim: .3, fragPars: 'uniform float uCamD;', frag: VELO }), leafMat()], col = [];
+  const libero = (x, z, m) => presi.every(p => hyp(p[0], p[1], x, z) > p[2] + m) && T.splat(x, z, 0) < .16;
+  const TIPI = [['dead', { bark: 0x4a423c, s: 1.15 }], ['dead', { bark: 0x3e3834, s: 1.4 }], ['gnarl', { bark: 0x40362e, leaf: [0x5a3420, 0x74502a, 0x4c3a24], s: 1.1, dens: 1.6, ls: 1.7, few: 1 }], ['pine', { bark: 0x40342a, leaf: [0x243430, 0x30443a, 0x2a3a34], s: 1.1, gap: .18 }]];
+  TIPI.forEach(([k, o], i) => { for (let v = 0; v < 2; v++) S.kind('a' + i + v, tree(k, i * 10 + v + 2, o, 0), tree(k, i * 10 + v + 2, o, 1), im, { near: 52, max: 400 }); });
+  const alberi = []; for (let k = 0; k < 9000 && alberi.length < 560; k++) { const a = r() * TAU, d = 20 + 118 * Math.sqrt(r()), x = Math.sin(a) * d, z = Math.cos(a) * d, dentro = d < MURO + 2.5; if (dentro && (r() > .035 || d < 34) || !libero(x, z, 3.4) || alberi.some(p => hyp(p[0], p[1], x, z) < (dentro ? 9 : 3.1)) || Math.abs(d - MURO) < 2.4 || T.slope(x, z) > 1) continue; const t = dentro ? r.i(0, 2) : r() < .45 ? 3 : r.i(0, 2), s = r.r(.8, 1.3); alberi.push([x, z]); S.add('a' + t + r.i(0, 1), x, W.h(x, z) - .15, z, s, r() * TAU, r.r(-.05, .05), r.r(.92, 1.14)); col.push({ t: 1, x, z, r: .36 * s, y0: W.h(x, z) - 1, y1: W.h(x, z) + 6, tronco: 1 }); T.stamp(x, z, 3 * s, 3, .62, .1, 1); T.stamp(x, z, 2.6 * s, 1, .8, .1); }
+  [[3, [0x6a5038, 0x7a6040], .8], [4, [0x5a5a3c, 0x746a44], .75]].forEach(([tile, tint, s], i) => { for (let v = 0; v < 2; v++) S.kind('c' + i + v, bush(tile, i * 7 + v + 3, tint, s), null, im, { near: 80, max: 70, shadow: false }); });
+  for (let k = 0, m = 0; k < 6000 && m < 620; k++) { const x = r.r(-100, 100), z = r.r(-100, 100); if (noise2(x * .06, z * .06) < .02 && r() < .8 || !libero(x, z, .5) || Math.abs(hyp(x, z, 0, 0) - MURO) < .9) continue; S.add('c' + r.i(0, 1) + r.i(0, 1), x, W.h(x, z), z, r.r(.6, 1.15), r() * TAU); m++; }
+  const sassi = [0, 1, 2].map(i => { const a = uvFromPos(rock(i + 3, 0x64646a, 1, 1)), b = uvFromPos(rock(i + 3, 0x64646a, 1, 2)); return [a, b]; }); sassi.forEach(([a, b], i) => S.kind('s' + i, [toGeo(a)], [toGeo(b)], im, { near: 40, max: 300 }));
+  for (let k = 0, m = 0; k < 2000 && m < 90; k++) { const a = r() * TAU, d = 24 + 110 * Math.sqrt(r()), x = Math.sin(a) * d, z = Math.cos(a) * d; if (!libero(x, z, 2) || Math.abs(d - MURO) < 2 || d < MURO && r() < .8) continue; const s = r.r(.3, d < MURO ? .8 : 1.9); S.add('s' + r.i(0, 2), x, W.h(x, z) + .05, z, s, r() * TAU, r.r(-.2, .2)); if (s > .5) col.push({ t: 1, x, z, r: s * .8, y0: W.h(x, z) - 1, y1: W.h(x, z) + s * .8 }); m++; }
+  W.O.metti(col); W.g.add(S.build());
+
+  await avanza('Si stende la notte', .7); W.g.add(T.mesh()); W.erba = T.grass(); if (W.erba) { W.g.add(W.erba, T.grass(1)); T.fitta(q); }
+
+  // chi abita qui
+  W.gente = [
+    { n: 'Il fabbro', d: { race: 'robusto', sex: 0, cls: 'mastro', seed: 3, sk: 3, hc: 1, hs: 4, bd: 3, fc: 4 }, x: 21.4, z: 5.9, ry: 1.75, fa: ['work', 1.5], dice: ['Ogni lama che scende la segno sul muro. Ne sono tornate undici.', 'Se cadi laggiù, resta laggiù anche il ferro. Pensaci, prima di metterti addosso il meglio che hai.', 'Uno spadone chiede spazio. In un corridoio stretto, prega di avere anche altro.'] },
+    { n: 'La guardia', d: { race: 'umano', sex: 0, cls: 'guardia', seed: 5, sk: 2, hc: 2, bd: 2, fc: 0, st: 'spear' }, x: 3.4, z: -28.4, ry: .15, ruolo: 'tank', dice: ['La grata la tengo chiusa io. Non per chi vuole scendere: per chi vuole salire.', 'Ieri le scale avevano ventidue gradini. Oggi ne ho contati venti. Laggiù cambia tutto, ogni notte.', 'Prendi un sacco a pelo. Chi dorme sotto ritrova la strada dov’era. Chi torna su ricomincia da capo.'] },
+    { n: 'La guaritrice', d: { race: 'snello', sex: 1, cls: 'tonaca', hel: 'none', seed: 8, sk: 1, hc: 6, hs: 2, fc: 1, wp: ',' }, x: 5.2, z: 15.3, ry: 1.85, ruolo: 'heal', dice: ['Siediti, se ti serve. Questo fuoco non si spegne mai, e non sono io ad accenderlo.', 'Le ferite di sotto guariscono come le altre. Sono i sogni, dopo, che non si chiudono.', 'Sopra ci si aiuta. Sotto guardati le spalle anche da chi parla la tua lingua.'] },
+    { n: 'Il becchino', d: { race: 'umano', sex: 0, cls: 'popolano', pal: [0x3c3a3c, 0x2c2a2a, 0x3a2e24, 0x6a6864, 0x5a5044, 0xffc070], seed: 11, sk: 0, hc: 8, hs: 1, bd: 3, fc: 3, tool: 'lantern', st: 'staff' }, x: -18.8, z: -36.6, ry: .9, dice: ['Scavo in anticipo. Lui non ha mai fretta, la terra gelata sì.', 'Cento piani, dicono, e in fondo Elerik. Nessuno l’ha visto e tutti ne sanno il nome. Chiediti chi lo racconta.', 'Metà di queste tombe sono vuote. L’altra metà non lo so più.'] },
+  ];
+  W.cose.push({ k: 'grata', x: CHIESA[0], y: cy + SCALA.fondo, z: CHIESA[1] - 9.4, r: 2.4 });
+  W.nascita = { x: 1.2, z: 40, yaw: Math.PI };
+  return W;
+}
