@@ -9,7 +9,7 @@ const CAR = [['Fira Sans Condensed', 'fira-sans-condensed', [400, 500, 600]], ['
 const css = CAR.flatMap(([n, k, w]) => w.map(x => `@font-face{font-family:'${n}';font-weight:${x};src:url(data:font/woff2;base64,${fs.readFileSync(`${QUI}/${k}/files/${k}-latin-${x}-normal.woff2`).toString('base64')})}`)).join('\n');
 const br = await pw.chromium.launch({ headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--mute-audio'] });
 const ctx = await br.newContext({ viewport: { width: W, height: H }, locale: 'it-IT' }), pg = await ctx.newPage(), errs = [];
-pg.on('pageerror', e => errs.push('ERRORE ' + e.message)); pg.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errs.push(m.text().slice(0, 400)); });
+pg.on('pageerror', e => errs.push('ERRORE ' + e.message)); pg.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/GPU stall due to ReadPixels/.test(m.text())) /* quell'avviso nasce dalle foto del banco */ errs.push(m.text().slice(0, 400)); });
 await ctx.route(/cdn\.jsdelivr\.net/, r => r.fulfill({ path: `${QUI}/three/build/` + r.request().url().split('/').pop(), contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' } }));
 await ctx.route(/fonts\.googleapis\.com/, r => r.fulfill({ body: css, contentType: 'text/css' }));
 await ctx.addInitScript(() => { const raf = window.requestAnimationFrame.bind(window); window.__stop = false; window.requestAnimationFrame = f => window.__stop ? 0 : raf(f); }); // __stop ferma il ciclo: i fotogrammi si chiedono a mano
