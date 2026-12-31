@@ -53,10 +53,11 @@ ${disc ? `<button class="vai" id="ripr">${Tx`Riprendi dal livello ${disc.piano}`
   morte(p, chi) { const m = $('menu'), G = this.G; $('hud').hidden = true; m.hidden = false; m.className = 'morte'; m.innerHTML = `<div class="col"><h2>${Tx('Sei caduto')}</h2><p class="sotto">${chi ? Tx`Livello ${p}. Ti ha fermato: ${chi}.` : Tx`Livello ${p}.`}</p><p class="nota">${Tx('Ciò che avevi addosso resta laggiù, con i segni dei guardiani. La prossima discesa riparte dal primo livello, e non sarà lo stesso.')}</p><button class="vai" id="vai">${Tx('Torna a Malpasso')}</button></div>`; $('vai').onclick = () => { this.velo(1); G.com.prendi(); setTimeout(() => G.inPaese(), 420); }; $('vai').focus(); }
 
   luogo(n, s) { const e = $('luogo'); e.innerHTML = `<b>${sicuro(n)}</b><span>${sicuro(s)}</span>`; e.classList.remove('su'); void e.offsetWidth; e.classList.add('su'); }
-  invito(t) { const e = $('invito'); e.hidden = !t; e.classList.remove('zitto'); if (t) e.innerHTML = `<kbd>F</kbd> ${sicuro(t)}`; else $('voce').classList.remove('su'); }
-  dice(chi, t) { const e = $('voce'); e.innerHTML = `${chi ? `<b>${sicuro(chi)}</b>` : ''}<span>${sicuro(t)}</span>`; e.classList.add('su'); $('invito').classList.add('zitto'); this.voceT = 2.5 + t.length * .06; }
+  invito(t) { const e = $('invito'); e.hidden = !t; e.classList.remove('zitto'); if (t) e.innerHTML = `<kbd>F</kbd> ${sicuro(t)}`; else if (!this.resta) $('voce').classList.remove('su'); }
+  // resta: le parole restano anche se ciò che le ha dette non è più lì
+  dice(chi, t, resta) { this.resta = resta; const e = $('voce'); e.innerHTML = `${chi ? `<b>${sicuro(chi)}</b>` : ''}<span>${sicuro(t)}</span>`; e.classList.add('su'); $('invito').classList.add('zitto'); this.voceT = 2.5 + t.length * .06; }
   update(dt) {
-    if (this.voceT > 0 && (this.voceT -= dt) <= 0) { $('voce').classList.remove('su'); $('invito').classList.remove('zitto'); }
+    if (this.voceT > 0 && (this.voceT -= dt) <= 0) { this.resta = 0; $('voce').classList.remove('su'); $('invito').classList.remove('zitto'); }
     this.vita(dt); this.volano(dt);
     // vigore: due tacche, una per schivata. Sparisce quando è pieno da un po'
     const v = this.G.io.s.vig, K = MOTO.capriola.costo; if (v !== this.v) { this.v = v; for (let i = 0; i < 2; i++) { const k = Math.max(0, Math.min(1, (v - i * K) / K)), e = $('v' + i); e.style.setProperty('--k', k); e.classList.toggle('piena', k === 1); } }
