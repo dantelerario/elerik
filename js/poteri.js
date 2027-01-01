@@ -1,8 +1,9 @@
 // REGOLE. Che cosa succede quando una mossa di chi gioca arriva: colpi, proiettili, aree, lampi, scudi, stati. Sono metodi della mischia (nemici.js): solo numeri ed eventi.
 import { clamp, angDiff, hyp } from './util.js';
-import { colpiti } from './mosse.js';
+import { colpiti, scossa } from './mosse.js';
+import { RISERVE } from './doti.js';
 
-const ALTO = 1.32, CUORE = .56; // da dove partono i tiri; a che punto del corpo si mira
+const NIENTE = [], ALTO = 1.32, CUORE = .56; // da dove partono i tiri; a che punto del corpo si mira
 export const elemento = (s, m) => m.el || s.el || 'fis';
 const cuore = u => u.y + Math.min(1.25, u.h * CUORE);
 
@@ -20,7 +21,7 @@ export const POTERI = {
   // ---------- la mossa parte, la mossa arriva ----------
   // chi colpisce da vicino accorcia da solo l'ultimo mezzo metro verso chi ha davanti
   accosta(s, m) { let b = null; for (const u of this.vivi) { if (u.morto) continue; const d = Math.hypot(u.x - s.x, u.z - s.z), a = Math.abs(angDiff(s.yaw, Math.atan2(u.x - s.x, u.z - s.z))); if (a < .6 && d < (m.r || 2) + 2.2 && Math.abs(u.y - s.y) < 1.6 && (!b || d + a < b.q)) b = { u, d, q: d + a }; } if (!b) return; const manca = b.d - b.u.r - Math.max(.9, (m.r || 2) * .62); if (manca > .1) { const v = Math.min(16, manca * 13), a = Math.atan2(b.u.x - s.x, b.u.z - s.z); s.vx += Math.sin(a) * v; s.vz += Math.cos(a) * v; } },
-  inizia(s, m) { if (m.arco && !m.tiro && !m.vola && !m.dash && m.arco < 6 && !m.vampa) this.accosta(s, m); if (m.dietro) { const u = this.mirato(s, m.salto, .5); if (u) this.balza(s, m, u); } this.ev.push({ k: 'parte', s, m }); },
+  inizia(s, m) { if (m.arco && !m.tiro && !m.vola && !m.dash && m.arco < 6 && !m.vampa) this.accosta(s, m); if (m.dietro) { const u = this.mirato(s, m.salto, .5); if (u) this.balza(s, m, u); } this.scartano(s, m); this.ev.push({ k: 'parte', s, m }); },
   esegui(s, m, i = 1) {
     const V = this.bersagli();
     if (m.cura) { const v = this.cura(s, s.vitaMax * m.cura); this.ev.push({ k: 'curato', s, v }); }
@@ -104,33 +105,46 @@ export const POTERI = {
   // ---------- ferire un nemico ----------
   // molt: moltiplica il danno; da: da dove arriva il colpo, se non da chi gioca
   colpisce(s, m, u, molt = 1, da = null) {
-    if (u.morto || u.vita <= 0) return; const el = elemento(s, m), sotto = u.vita / u.max, a = Math.atan2(u.x - (da?.x ?? s.x), u.z - (da?.z ?? s.z)); let q = m.danno * molt * (s.fz || 1) * (1 + (s.di?.[el] || 0));
-    if (m.finisce && sotto < .34) q *= m.finisce; if (s.agguato) { q *= 2; s.agguato = 0; if (s.velo > 0) { s.velo = 0; this.ev.push({ k: 'svelato', s }); } } if (s.schiena > 1 && !da && Math.abs(angDiff(u.yaw, a)) < 1.2) q *= s.schiena; const L = u.stati; if (L.marchio) q *= 1 + L.marchio.q; if (s.sfida && u.D.capo) q *= 1 + s.sfida;
-    const crit = this.r() < (s.critico ?? .1), d = Math.max(1, Math.round(s.forza * q * this.r.r(.93, 1.07) * (crit ? s.ferocia ?? 1.6 : 1))); u.vita -= d; if (!u.D.fantoccio) { this.desta(u, s, 0); if (!u.chi) u.chi = s; } s.guardia = Math.max(s.guardia, 4);
-    this.ev.push({ k: 'colpito', u, d, crit, s, a, m, el, zona: da?.zona }); { const v = (m.vampiro || 0) + (s.vampiro || 0) + (el === 'omb' ? .03 : 0); if (v > 0) this.cura(s, Math.min(d, u.max * .5) * v, 1); }
+    if (u.morto || u.vita <= 0) return; const el = elemento(s, m), D = u.D, sotto = u.vita / u.max, a = Math.atan2(u.x - (da?.x ?? s.x), u.z - (da?.z ?? s.z)), zona = da?.zona, A = s.arti || NIENTE;
+    // chi porta uno scudo ferma ciò che arriva da davanti: lo si aggira, lo si spezza, o si aspetta che colpisca
+    if (D.scudo && !zona && !u.m && !(u.stordito > 0) && Math.abs(angDiff(u.yaw, a + Math.PI)) < 1.15) { this.desta(u, s, 0); if (!u.chi) u.chi = s; this.ev.push({ k: 'scudato', u, s, a, m, el }); this.incrina(s, m, u, a, 1.5); if (!(u.rotto > 0)) return; }
+    let q = m.danno * molt * (s.fz || 1) * (1 + (s.di?.[el] || 0)); const K = m.el || zona ? [el] : [el, s.urto], peso = K.some(k => D.deb?.includes(k)) ? 1.3 : K.some(k => D.res?.includes(k)) ? .72 : 1, dietro = !zona && !da?.arte && Math.abs(angDiff(u.yaw, a)) < 1.2; q *= peso;
+    if (m.finisce && sotto < .34) q *= m.finisce; if (s.agguato) { q *= 2; s.agguato = 0; if (s.velo > 0) { s.velo = 0; this.ev.push({ k: 'svelato', s }); } } if (dietro) q *= (s.schiena > 1 && !da ? s.schiena : 1.15) * (A.includes('lupo') ? 1.35 : 1); const L = u.stati; if (L.marchio) q *= 1 + L.marchio.q; if (s.sfida && D.capo) q *= 1 + s.sfida;
+    if (u.rotto > 0) q *= 1.35; if (u.cantato > 0) q *= .7; if (A.length) { if (A.includes('orlo') && s.vita < s.vitaMax / 3) q *= 1.45; if (A.includes('vetro')) q *= 1.3; if (A.includes('patto') && m.costo) q *= 1.25; }
+    let crit = this.r() < (s.critico ?? .1); if (s.sicuro > 0 && !zona) { crit = true; s.sicuro = 0; } const d = Math.max(1, Math.round(s.forza * q * this.r.r(.93, 1.07) * (crit ? s.ferocia ?? 1.6 : 1))); u.vita -= d; if (!D.fantoccio) { this.desta(u, s, 0); if (!u.chi) u.chi = s; } s.guardia = Math.max(s.guardia, 4);
+    if (s.magico && m.gesto && !m.id && !(s.resoT > this.t)) { s.resoT = this.t + .15; s.mana = Math.min(s.manaMax, s.mana + RISERVE.mano); } // un colpo di base con un'arma magica rende un poco di mana
+    this.ev.push({ k: 'colpito', u, d, crit, s, a, m, el, zona, peso, dietro }); { const v = (m.vampiro || 0) + (s.vampiro || 0) + (el === 'omb' ? .03 : 0); if (v > 0) this.cura(s, Math.min(d, u.max * .5) * v, 1); }
     if (u.D.fantoccio) { u.vita = u.max; this.segna(s, m, u, d, el); return; }
-    if (s.arti?.length) this.arte(s, m, u, d, crit, el, da); if (u.vita <= 0) return this.muore(u, a, m, s); this.segna(s, m, u, d, el); this.scuote(s, m, u, a, da);
+    if (s.arti?.length) this.arte(s, m, u, d, crit, el, da); if (u.vita <= 0) return this.muore(u, a, m, s); this.segna(s, m, u, d, el); if (u.sal != null) this.incrina(s, m, u, a, zona ? .35 : 1); this.scuote(s, m, u, a, da);
   },
+  // saldezza: chi è grosso non si stordisce, non si congela e non scappa finché non la si spezza. La consumano i colpi pesanti e tutto ciò che fermerebbe un altro
+  incrina(s, m, u, a = 0, k = 1) {
+    if (u.sal == null || u.rotto > 0 || u.vita <= 0) return; const v = scossa(m) * k * (s.spezza || 1) * (s.urto === 'botta' && !m.el ? 1.25 : 1); u.salT = 4; if ((u.sal -= v) <= 0) this.spezza(u, s, a);
+  },
+  spezza(u, s, a = 0) { u.sal = 0; u.rotto = u.stordito = u.D.capo ? 4.2 : 3; u.m = null; this.ev.push({ k: 'spezzato', u, s }); if (s.arti?.includes('breccia')) this.poi(.05, () => this.scoppio(s, { danno: 1.6, el: 'fis', forte: 1, stordisce: 1 }, u.x - Math.sin(a) * .01, u.y, u.z - Math.cos(a) * .01, 4.4, 'fis', 'fis')); },
+  // un guardiano cambia passo due volte: sotto i tre quinti e sotto i tre decimi della vita
+  muta(u) { const k = u.vita / u.max, f = k < .3 ? 2 : k < .6 ? 1 : 0; if (!(f > (u.fase || 0))) return; u.fase = f; if (!(u.rotto > 0)) { u.m = null; u.sal = u.salMax; } u.att = 1.3; this.ev.push({ k: 'rabbia', u }); },
   // gli stati che restano addosso
   segna(s, m, u, d, el) {
     const L = u.stati, forte = m.zona ? .5 : 1, dot = (k, tot, t, somma) => { const v = tot / t, o = L[k]; L[k] = { t, v: o ? somma ? Math.min(o.v + v, s.forza * 1.2) : Math.max(o.v, v) : v, s }; };
     if (el === 'fuo' || m.brucia) dot('brucia', d * ((el === 'fuo' ? .28 : 0) + (m.brucia || 0)) * forte, 3); if (el === 'nat' || m.veleno) dot('veleno', d * ((el === 'nat' ? .36 : 0) + (m.veleno || 0)) * forte, m.veleno ? 8 : 6, 1); if (m.sanguina) dot('sangue', d * m.sanguina, 5, 1);
     if (el === 'omb') L.debole = { t: 4 }; if (el === 'luc' || m.marchia) L.marchio = { t: m.marchia || 4, q: Math.max(m.marchia ? .25 : .12, L.marchio?.q || 0) };
-    if (m.rallenta || el === 'gel') { L.gelo = { t: Math.max(L.gelo?.t || 0, m.rallenta || 2.2) }; if (el === 'gel' && !m.gela && !m.zona && !u.D.capo && !u.D.fantoccio) { u.freddo = (u.freddo || 0) + 1; if (u.freddo > 3) { u.freddo = 0; this.blocca(u, u.D.sodo ? .8 : 1.4, 'gelato'); } } }
+    if (m.rallenta || el === 'gel') { L.gelo = { t: Math.max(L.gelo?.t || 0, m.rallenta || 2.2) }; if (el === 'gel' && !m.gela && !m.zona && !u.D.capo && !u.D.fantoccio) { u.freddo = (u.freddo || 0) + 1; if (u.freddo > 3) { u.freddo = 0; this.blocca(u, 1.4, 'gelato'); } } }
     if (el === 'spi' && !m.lampo && !m.scossa && this.r() < .25 * forte) { let b = null, bd = 7; for (const v of this.bersagli()) { const e = hyp(v.x, v.z, u.x, u.z); if (v !== u && e < bd) { b = v; bd = e; } } if (b) { this.ev.push({ k: 'lampo', s, m, el, P: [[u.x, cuore(u), u.z], [b.x, cuore(b), b.z]], piccolo: 1 }); this.colpisce(s, { danno: m.danno * .4, el, scossa: 1 }, b, 1, u); } }
   },
-  blocca(u, t, k) { if (u.D.capo || u.D.fantoccio) return; u.stordito = Math.max(u.stordito, t); u.m = null; if (k) u.gelato = t; this.ev.push({ k: k || 'stordito', u, t }); },
+  blocca(u, t, k) { if (u.sal != null || u.D.fantoccio) return; u.stordito = Math.max(u.stordito, t); u.m = null; if (k) u.gelato = t; this.ev.push({ k: k || 'stordito', u, t }); },
   scuote(s, m, u, a, da) {
-    if (u.D.capo) { if (!u.fase && u.vita < u.max * .5) { u.fase = 1; u.m = null; u.att = 1.4; this.ev.push({ k: 'rabbia', u }); } return; }
+    if (u.D.capo) return this.muta(u);
     const peso = u.D.sodo ? .35 : 1, z = da?.zona; if (m.attira && !m.zona) { const dx = s.x - u.x, dz = s.z - u.z, l = Math.hypot(dx, dz) || 1, v = Math.max(0, Math.min(l - 1.4, m.attira)); u.spinta = { x: dx / l * v * 5 * peso, z: dz / l * v * 5 * peso, t: .28 }; } else if (!z || m.spinge) { const v = m.spinge ? m.spinge * 2.1 : m.forte ? 6 : m.tiro || m.raggio || m.lampo ? 1.6 : 2.6; if (!u.spinta || m.spinge) u.spinta = { x: Math.sin(a) * v * peso, z: Math.cos(a) * v * peso, t: m.spinge ? .3 : .2 }; }
-    if (m.gela) this.blocca(u, m.gela * (u.D.sodo ? .5 : 1), 'gelato'); else if (m.stordisce) this.blocca(u, m.stordisce * (u.D.sodo ? .5 : 1)); if (m.paura) { u.paura = m.paura * (u.D.sodo ? .5 : 1); u.m = null; this.ev.push({ k: 'pauroso', u }); }
-    else if (!z && (m.forte || this.r() < (m.tiro ? .16 : .32)) && !u.D.sodo && !(u.m && u.t / u.m.t > .4) && !(u.saldo > 0)) { u.m = null; u.att = Math.max(u.att, .45); u.saldo = 1.1; this.ev.push({ k: 'scosso', u }); }
+    if (m.gela) this.blocca(u, m.gela, 'gelato'); else if (m.stordisce) this.blocca(u, m.stordisce); if (m.paura && u.sal == null) { u.paura = m.paura; u.m = null; this.ev.push({ k: 'pauroso', u }); }
+    else if (!z && (m.forte || this.r() < (m.tiro ? .16 : .32)) && u.sal == null && !(u.m && u.t / u.m.t > .4) && !(u.saldo > 0)) { u.m = null; u.att = Math.max(u.att, .45); u.saldo = 1.1; this.ev.push({ k: 'scosso', u }); }
   },
   // stati che consumano: ogni mezzo secondo
   stati(u, dt) {
-    const L = u.stati; for (const k in L) if ((L[k].t -= dt) <= 0) delete L[k]; if (u.gelato > 0) u.gelato -= dt; if (u.saldo > 0) u.saldo -= dt; if ((u.tk = (u.tk || 0) - dt) > 0) return; u.tk = .5;
+    const L = u.stati; for (const k in L) if ((L[k].t -= dt) <= 0) delete L[k]; if (u.gelato > 0) u.gelato -= dt; if (u.saldo > 0) u.saldo -= dt; if (u.cantato > 0) u.cantato -= dt;
+    if (u.sal != null) { if (u.rotto > 0) { if ((u.rotto -= dt) <= 0) { if (u.D.capo) u.salMax *= 1.15; u.sal = u.salMax; this.ev.push({ k: 'saldo', u }); } } else if (u.salT > 0) u.salT -= dt; else if (u.sal < u.salMax) u.sal = Math.min(u.salMax, u.sal + u.salMax * .1 * dt); } if ((u.tk = (u.tk || 0) - dt) > 0) return; u.tk = .5;
     for (const k of ['brucia', 'veleno', 'sangue']) { const o = L[k]; if (!o || u.morto) continue; const d = Math.max(1, Math.round(o.v * .5)); if (!u.D.fantoccio) u.vita -= d; this.ev.push({ k: 'consuma', u, d, q: k, s: o.s }); if (u.vita <= 0) { if (k === 'brucia' && o.s.arti?.includes('brace')) this.scoppio(o.s, { danno: 1.2, el: 'fuo', forte: 1 }, u.x, u.y, u.z, 3.4, 'fuo', 'fuo'); return this.muore(u, 0, {}, o.s); } }
-    if (u.D.capo && !u.fase && u.vita < u.max * .5 && u.stato === 'caccia') { u.fase = 1; u.m = null; u.att = 1.4; this.ev.push({ k: 'rabbia', u }); }
+    if (u.D.capo && u.stato === 'caccia') this.muta(u);
   },
 
   // ---------- opere uniche: ciò che sanno fare solo gli oggetti leggendari ----------
@@ -147,8 +161,9 @@ export const POTERI = {
     for (const s of this.gio) {
       if (s.morto) continue; if (s.scudo && (s.scudo.t -= dt) <= 0) { const m = s.scudo.m; s.scudo = null; if (m) this.rompe(s, m); } if (s.velo > 0 && (s.velo -= dt) <= 0) { s.agguato = 0; this.ev.push({ k: 'svelato', s }); }
       s.fz = 1; s.svelto = 1; if (s.furie?.length) { s.furie = s.furie.filter(f => (f.t -= dt) > 0); for (const f of s.furie) { s.fz *= f.forza || 1; s.svelto *= f.passo || 1; } }
+      if (s.sorsoM) { const q = Math.min(dt, s.sorsoM.t); s.mana = Math.min(s.manaMax, s.mana + s.sorsoM.v * q); if ((s.sorsoM.t -= dt) <= 0) s.sorsoM = null; } if (s.sicuro > 0) s.sicuro -= dt; if (s.para > 0) s.paraT = (s.paraT || 0) + dt; else s.paraT = s.preciso = 0;
       if (s.sorso) { const q = Math.min(dt, s.sorso.t); this.cura(s, s.sorso.v * q, 1); if ((s.sorso.t -= dt) <= 0) s.sorso = null; }
-      s.pace = s.guardia > 0 ? 0 : (s.pace || 0) + dt; if (s.pace > 5) this.cura(s, s.vitaMax * .02 * dt, 1);
+      s.pace = s.guardia > 0 ? 0 : (s.pace || 0) + dt; if (s.pace > 5) this.cura(s, s.vitaMax * .012 * dt, 1);
     }
   },
   rompe(s, m) { this.onda(s, m, 5, elemento(s, m)); for (const u of this.bersagli()) if (hyp(u.x, u.z, s.x, s.z) < 5 + u.r) this.colpisce(s, { ...m, scudo: null, danno: m.rompe }, u, 1, { x: s.x, z: s.z }); },

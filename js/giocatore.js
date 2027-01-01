@@ -14,13 +14,13 @@ export class Giocatore {
     const a = this.a; if (a && a.d.race === d.race && a.d.sex === d.sex) { this.d = a.d = d; a.m = getModel(d); a.rig.stance = d.st || 'free'; } else { const g = a?.g.parent; a?.dispose(); this.d = d; this.a = new Actor(d, { hq: true, seed: 3.3 }); g?.add(this.a.g); }
     this.a.rig.ruolo(ruolo); this.a.rig.porta(...(d.porta || [])); this.a.m.need(1, 0); this.a.m.need(0, 0); this.a.m.need(3, 1); this.a.m.need(2, 1);
   }
-  metti(x, y, z, yaw) { const s = this.s; Object.assign(s, corpo(x, y, z, yaw), { scudo: null, furie: [], velo: 0, agguato: 0, sorso: null, para: 0, preso: null }); this.at.m = null; this.p = { ...s }; this.py = null; this.pos.set(x, y, z); }
+  metti(x, y, z, yaw) { const s = this.s, { sta, staMax, mana, manaMax } = s; Object.assign(s, corpo(x, y, z, yaw), { sta, staMax, mana, manaMax, sorsoM: null, sicuro: 0, scudo: null, furie: [], velo: 0, agguato: 0, sorso: null, para: 0, preso: null }); this.at.m = null; this.p = { ...s }; this.py = null; this.pos.set(x, y, z); }
 
   // un passo delle regole
   passo(c, G, dt) {
     const s = this.s, r = this.a.rig, W = G.mondo, M = G.mischia, at = this.at; this.p.x = s.x; this.p.y = s.y; this.p.z = s.z; this.p.yaw = s.yaw; this.t += dt;
     if (s.morto) { c = { x: 0, z: 0, mira: s.yaw }; at.m = null; s.freno = 1; s.slancio = null; }
-    const inizia = at.m; if (inizia?.canale && c.schiva) r.stop(); const k = colpisci(at, s, c.attacca, dt, c.chiede), m = at.m;
+    const inizia = at.m; if (inizia?.canale && c.schiva) r.stop(); const k = colpisci(at, s, c.attacca, dt, c.chiede), m = at.m; if (k === 'manca') G.manca(at.manca, c.chiede);
     if (k === 'inizio') { at.mira = c.mira; if (m.arco || m.tiro || m.zona || m.raggio || m.lampo || m.vola) s.yaw = c.mira; M.inizia(s, m); this.p.x = s.x; this.p.z = s.z; this.p.y = s.y; }
     if (inizia && inizia.cura && !m && s.cap) r.stop(); const e = muovi(s, c, W.O, dt);
     if (e === 'capriola') { G.tele.colpo(-.14, 0); r.play('capriola', MOTO.capriola.t, { verso: s.cap.verso }); this.polvere(G, 9); G.snd.suona('rotola', { v: .8 }); if (s.arti?.includes('brina') && !(this.brinaT > this.t)) { this.brinaT = this.t + 4; const b = { danno: .7, el: 'gel', gela: .8, r: 4, arco: 7, onda: 'gel' }; M.esegui(s, b); } }

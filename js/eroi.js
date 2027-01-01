@@ -3,15 +3,16 @@ import * as O from './oggetti.js';
 import { ARMI, ELEM, posaDi } from './armi.js';
 import { impugnata, tinte, BAGLIO } from './pezzi3d.js';
 import { rng } from './util.js';
+import { DOTI, BASE, nuove, totale, spesi } from './doti.js';
 import { Tx } from './lingua.js';
 const CHIAVE = 'elerik:eroi', VUOTO = { v: 1, L: [], ultimo: null };
 export const POSTI_ZAINO = 24, POSTI_BANCO = 60, ESTRO = { corpi: [['umano', Tx('Media')], ['snello', Tx('Snella')], ['robusto', Tx('Robusta')]] };
-export const leggi = () => { try { localStorage.removeItem('elerik:discesa'); /* fino alla 0.3 la discesa si salvava da sola */ const d = JSON.parse(localStorage.getItem(CHIAVE)); return d?.v === 1 && Array.isArray(d.L) ? d : { ...VUOTO, L: [] }; } catch { return { ...VUOTO, L: [] }; } };
+export const leggi = () => { try { localStorage.removeItem('elerik:discesa'); /* fino alla 0.3 la discesa si salvava da sola */ const d = JSON.parse(localStorage.getItem(CHIAVE)); if (d?.v === 1 && Array.isArray(d.L)) for (const h of d.L) h.car ||= nuove(); /* fino alla 0.7 le caratteristiche non c'erano: i punti dei livelli già fatti sono tutti da mettere */ return d?.v === 1 && Array.isArray(d.L) ? d : { ...VUOTO, L: [] }; } catch { return { ...VUOTO, L: [] }; } };
 export const scrivi = d => { try { localStorage.setItem(CHIAVE, JSON.stringify(d)); return true; } catch { return false; } };
 export const casoAspetto = (sex = Math.random() < .5 ? 0 : 1) => { const i = (a, b) => a + Math.floor(Math.random() * (b - a + 1)); return { sex, corpo: ESTRO.corpi[i(0, 2)][0], sk: i(0, 7), hc: i(0, 9), hs: i(0, 5), bd: sex ? 0 : i(0, 3), fc: i(0, 4), occhi: [0x6a5a40, 0x4a6a8a, 0x4a7a4a, 0x3a2a1c, 0x7a7a80][i(0, 4)] }; };
 
 export function nuovo(nome, asp, ini) {
-  const h = { id: Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), solo: 1, nome, asp, ini, lv: 1, xp: 0, oro: 40, E: {}, w: 0, Z: Array(POSTI_ZAINO).fill(null), borse: 0, B: Array(POSTI_BANCO).fill(null), bOro: 0, doni: [], disc: null, fondo: 1, morti: 0, elmo: 1 }; vesti(h); aggiungi(h, uso('pozione', 3)); aggiungi(h, uso('sacco', 1)); return h;
+  const h = { id: Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), solo: 1, nome, asp, ini, lv: 1, xp: 0, car: nuove(), oro: 40, E: {}, w: 0, Z: Array(POSTI_ZAINO).fill(null), borse: 0, B: Array(POSTI_BANCO).fill(null), bOro: 0, doni: [], disc: null, fondo: 1, morti: 0, elmo: 1 }; vesti(h); aggiungi(h, uso('pozione', 3)); aggiungi(h, uso('mana', 2)); aggiungi(h, uso('sacco', 1)); aggiungi(h, uso('portale', 1)); return h;
 }
 export const uso = (f, n = 1) => O.crea(rng(1), { t: 'uso', f, n, q: f === 'borsa' ? 2 : 1, l: 1 });
 // il corredo con cui si comincia, e quello che il fabbro presta a chi torna senza niente
@@ -33,10 +34,14 @@ export function indossa(h, Z, i, dove = null) {
   Z[i] = null; if (/^dx/.test(p) && O.dueMani(o)) delete h.E['sx' + coppia]; if (/^sx/.test(p) && O.dueMani(h.E['dx' + coppia])) delete h.E['dx' + coppia]; h.E[p] = o; T.forEach((q, k) => { if (k === 0 && Z[i] === null) Z[i] = q; else aggiungi(h, q); }); return p;
 }
 export function togli(h, p) { const o = h.E[p]; if (!o || !aggiungi(h, o)) return false; delete h.E[p]; return true; }
+// punti delle caratteristiche ancora da mettere; metterne n in una; toglierli tutti per ricominciare
+export const liberi = h => Math.max(0, totale(h.lv) - spesi(h.car));
+export function metti(h, k, n = 1) { n = Math.min(n, liberi(h)); if (!DOTI[k] || n <= 0) return 0; h.car[k] = (h.car[k] ?? BASE) + n; return n; }
+export const azzera = h => { h.car = nuove(); };
 // livelli
 export function impara(h, xp) { let su = 0; h.xp += xp; while (h.lv < 100 && h.xp >= O.serve(h.lv)) { h.xp -= O.serve(h.lv); h.lv++; su++; } return su; }
 // morire: resta laggiù tutto ciò che si aveva addosso e nello zaino
-export function perdi(h) { h.morti++; h.oro = 0; h.Z = Array(capienza(h)).fill(null); h.disc = null; vesti(h); aggiungi(h, uso('pozione', 2)); }
+export function perdi(h) { h.morti++; h.oro = 0; h.Z = Array(capienza(h)).fill(null); h.disc = null; vesti(h); aggiungi(h, uso('pozione', 2)); aggiungi(h, uso('mana', 1)); }
 
 // ---------- come lo si vede ----------
 const V = (L, o) => L[o.s % L.length], ELMI = [['hood', 'coif', 'cappello', 'circlet', 'hood'], ['calotta', 'hoodcap', 'furhood', 'wolfhood', 'osso'], ['nasale', 'kettle', 'spect', 'barbuta', 'corna', 'maskhelm', 'alato']];

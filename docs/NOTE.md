@@ -1,6 +1,6 @@
 # Note di progetto
 
-Aggiornate alla versione 0.7.0, 1 gennaio 2027.
+Aggiornate alla versione 0.8.0, 1 gennaio 2027.
 
 ## Scelte di Dante
 - **Multigiocatore:** un server Node, fino a 20 persone. Il gioco da soli gira tutto nel browser, e i suoi personaggi si usano solo da soli.
@@ -9,6 +9,11 @@ Aggiornate alla versione 0.7.0, 1 gennaio 2027.
 - **Morte:** si perde anche ciò che si indossa.
 - **Elerik:** è il boss finale, al centesimo livello. Ogni livello ha un boss generato a caso, con la difficoltà giusta per quel livello.
 - **Dalla descrizione:** niente classi. Le abilità vengono dalle armi (5 dalla due mani; 3 dalla una mano più 2 dalla mano sinistra), più 3 da altri oggetti. Colori e livelli degli oggetti come negli MMO. Solo umani, uomo o donna, personalizzabili. Azione come in Guild Wars 2. 100 livelli enormi, tutti sotterranei e casuali, un bioma nuovo ogni 10.
+- **Aiuti:** la strada segnata e l'indicatore della sala del guardiano sono solo per chi sviluppa.
+- **Portale:** pergamene che si comprano o si trovano, per tornare in paese a vendere o a staccare.
+- **Caratteristiche:** forza, destrezza, intelligenza, vita, con punti da mettere a ogni livello; il gioco segue quell'impostazione, come nei vari Diablo.
+- **Stamina** per scatto e abilità delle armi; **mana** per le abilità delle armi che lanciano magie.
+- **Combattimenti** più tattici e difficili, **bottino** più raro.
 - **Fasi approvate:** 1 motore pulito; 2 gioco minimo da soli con 10 livelli; 3 multigiocatore e PvP; 4 gli altri 90 livelli.
 
 ## Scelte mie, da cambiare con una parola
@@ -16,36 +21,48 @@ Aggiornate alla versione 0.7.0, 1 gennaio 2027.
 - **Ora del paese:** il tempo passa (un giorno dura 48 minuti, con sole, velature, nebbia e pioggia), e sotto terra si ferma; risalendo è un'altra ora. Nelle opzioni si può tenere sempre notte (`orario()` in `gioco.js`). Fino alla 0.6 era sempre notte. Scelta mia.
 - La luce che sale da sotto è giallo zolfo, diversa dal blu della notte e dall'arancio dei fuochi.
 - Telecamera alle spalle, un poco a destra, con il mouse preso dal gioco. A riposo il corpo guarda dove corre; con l'arma in uso guarda dove si mira.
-- Corsa 6,6 m/s, in guardia 5,6. Salto di circa un metro. Capriola: 0,74 s, circa 6 m, colpi a vuoto per 0,56 s, 50 di vigore su 100, che torna a 7 al secondo.
-- Scatto con Maiusc: 9,6 m/s, gratis fuori dal combattimento; in combattimento consuma 16 di vigore al secondo e non parte sotto 12. La schivata passa a V e al clic destro.
+- Corsa 6,6 m/s, in guardia 5,6. Salto di circa un metro. Capriola: 0,74 s, circa 6 m, colpi a vuoto per 0,5 s, 30 di stamina.
+- **Stamina:** una sola riserva per scatto (8 al secondo, 15 in combattimento), schivata (30) e abilità fisiche (9 più 1,1 per secondo di ricarica). Torna a 14 al secondo, dopo tre quarti di secondo di quiete. Parte da 100. La schivata non era nella richiesta: l'ho messa nella stessa riserva perché spendere tutto in attacchi lasci scoperti.
+- **Mana:** parte da 100, torna a 3,4 al secondo (due volte e mezza tanto fuori dal combattimento), e ogni colpo di base con un'arma magica ne rende 2. Un'abilità costa 8 più 1,3 per secondo di ricarica. L'attacco di base e la cura (6) non costano niente.
+- **Caratteristiche** (`doti.js`): si parte da 10 in tutte, 5 punti a livello, primo livello compreso. Forza: +1% di danno con spadone, maglio, ascia, mazza, scudo e +2 di difesa. Destrezza: +1% con lancia, archi, balestre, pugnali, +0,15% di critici, stamina più svelta. Intelligenza: +1% con bastoni, scettri, bacchette, tomi, reliquie, +4 di mana e ripresa. Vitalità: +16 di vita, +1 di stamina. Spada, falce e torcia usano la più alta fra quelle che accettano. Il livello da solo dà 22 di vita.
+- **Requisiti:** armi e vesti chiedono una caratteristica (ferro forza, cuoio destrezza, tela intelligenza). Se manca non vietano: rendono il 3% in meno per punto, fino al 60%. Nei Diablo è un divieto; qui no, perché dopo una morte ci si veste con quello che si trova.
+- **Tela, cuoio, ferro:** la tela dà mana, il cuoio fa tornare prima la stamina, il ferro difende di più e la rallenta.
+- **Ricominciare:** la guaritrice ridà tutti i punti per 40 monete più 30 a livello. I personaggi nati prima della 0.8 hanno tutti i loro punti da mettere.
 - Paese dopo la pioggia: pozze, fango, nebbia bassa. Le finestre e i fuochi illuminano da lontano grazie alla mappa di luce, usata anche all'aperto.
 - Musica: chitarra a dodici corde in sei ottavi lenti, re minore con il mi acuto fermo sotto tutto il giro; flauto, tamburi lontani, voci. Fra un ascolto e l'altro restano undici secondi di solo ambiente.
 - **Livelli:** 400 metri per lato, circa 40 stanze di venti forme (chiesa con navate e transetto, chiostro, voragine con il ponte, prigione, biblioteca, laboratorio, mausoleo, grotta e altre), più arrivo, sala del guardiano, due rifugi e da una a tre stanze nascoste. Dall'arrivo alla scala ci sono da 330 a 1070 metri di strada.
 - **Zone:** ogni piano mescola tre zone su quattro: sacro, ossa, acqua, frana. Cambiano pietre, pavimenti, arredi, passaggi, nemici e colore del buio.
 - **Dislivelli dentro le stanze:** palchi, fosse, cori rialzati, voragini. Dal basso un salto di 1,2 metri si scala saltando; i nemici passano solo dalle scale.
 - **Stanze nascoste:** dietro un arco murato da cui filtra luce. F lo sfonda. Dentro c'è un forziere ricco e un campione. Non servono mai per scendere.
-- **Orientarsi:** due lumini rossi ardono ai lati delle porte sulla strada più breve dall'arrivo al guardiano, e alle svolte dei passaggi. Entrando in una stanza la mappa ne mostra la forma e tutte le porte. Una freccia sul bordo della mappa piccola indica il guardiano, poi la scala.
-- **Guardiani:** un corpo fra sette, un nome composto, due colpi di base e tre mosse pescate da sette. A metà vita si arrabbiano, vanno più in fretta e ne usano una quarta. I pericoli si leggono a terra; gli anelli si saltano o si schivano.
+- **Orientarsi:** la mappa mostra la forma delle stanze viste e le porte da cui non si è ancora passati. Il guardiano compare sulla mappa solo quando si trova la sua sala. Con `?dev` nell'indirizzo (e `?dev=0` per tornare indietro) le opzioni mostrano una sezione «Solo per chi sviluppa»: lumini rossi lungo la strada giusta, freccia e distanza del guardiano.
+- **Portale:** la pergamena si legge in tre secondi fermi e senza essere colpiti, poi il passaggio resta aperto. In paese si arriva interi, accanto alla fontana. Il piano resta com'era (nemici feriti, bottino a terra) finché non si torna; uscendo dal gioco in paese il piano si ricostruisce dal seme, con chi è già caduto. Una pergamena vale un'andata e un ritorno. Scendere dalla chiesa chiude il portale. Costa 120 monete dall'ostessa e dalla guaritrice; una si ha alla nascita.
+- **Guardiani:** un corpo fra sette, un nome composto, due colpi di base e tre mosse pescate da undici. Sotto i tre quinti di vita vanno più in fretta e ne usano una quarta; sotto i tre decimi pronunciano anche la sentenza, che toglie quasi tre quarti della vita: la si ferma spezzandoli, o mettendosi dietro un pilastro. I pericoli si leggono a terra; gli anelli si saltano o si schivano.
+- **Saldezza** (`sal` in `nemici.js`): guardiani, campioni, guardie e portascudi non si stordiscono finché la seconda barra non è vuota. La consumano i colpi pesanti e soprattutto ciò che stordirebbe, gelerebbe, spingerebbe o spaventerebbe un altro; quando cede restano fermi tre o quattro secondi e subiscono il 35% in più.
+- **Debolezze:** ogni nemico teme certi elementi o urti (tagli, punte, botte) e ne sopporta altri: 30% in più, 28% in meno. Si leggono sotto il suo nome. Alle spalle si fa il 15% in più.
+- **Schivata perfetta:** nel primo quinto di secondo della capriola. Rende 24 di stamina e 12 di mana, e il colpo dopo è critico. Lo stesso per chi alza lo scudo all'ultimo istante, che in più scopre chi ha colpito. Lo scudo ferma i colpi finché c'è stamina.
+- **Nemici nuovi:** portascudo (para tutto ciò che arriva da davanti), salmodiante (canta: gli altri colpiscono più forte e sentono meno), gonfio (scoppia, e travolge anche i suoi). Nel branco attaccano in tre alla volta, gli altri si allargano sui fianchi; dopo un colpo può arrivarne subito un altro; gli arcieri mirano dove si sta andando; i più agili scartano.
+- **Campioni:** sei vizi, due insieme dal quarto piano in poi, e una scorta.
 - **Armi:** venti famiglie. Dieci a due mani (spadone, maglio, lancia, falce, arco, balestra e quattro bastoni: brace, brina, tuono, ossa), sei a una mano (spada, ascia, mazza, pugnale, scettro, bacchetta), quattro per la sinistra (scudo, tomo, reliquia, torcia); il pugnale sta anche nella sinistra. Ogni bastone ha le sue quattro abilità.
 - **Elementi:** fuoco brucia, gelo rallenta e al quarto colpo congela, fulmine salta, veleno si somma, ombra ruba vita e indebolisce, luce marchia. Scettri, bacchette, tomi e reliquie hanno sempre un elemento; le altre armi lo hanno se sono magiche.
 - **Due corredi d'armi:** si passa dall'uno all'altro con Tab. In combattimento serve un respiro di quattro secondi.
-- **Colori:** misero grigio, comune bianco, buono verde, raro blu, epico viola, leggendario arancio. Le armi rare migliorano una loro abilità (incanto), le epiche due. Le leggendarie hanno un nome fisso e un potere che nessun altro oggetto ha.
-- **Livello degli oggetti:** quello del piano in cui cadono. Nessun livello minimo per indossarli.
-- **Livello di chi scende:** da 1 a 100, con l'esperienza. Dà vita (4,5% a livello) e un poco di forza (1,2%). Morendo si tiene.
+- **Colori:** misero grigio, comune bianco, buono verde, raro blu, epico viola, leggendario arancio. Le armi rare migliorano una loro abilità (incanto), le epiche due. Le leggendarie hanno un nome fisso (sessantadue) e un potere fra diciassette che nessun altro oggetto ha.
+- **Quanto è raro:** un nemico comune lascia un oggetto 5 volte su 100; di quelli, 14 su 1000 sono blu, 1 su 1000 viola, 1 su 10.000 arancio. Forzieri e campioni ne danno uno, blu 4 volte su 100. Il guardiano ne dà tre. Ripulendo un piano intero escono in media due blu; un viola ogni quattro piani, un arancio ogni trenta circa.
+- **Livello degli oggetti:** quello del piano in cui cadono.
+- **Livello di chi scende:** da 1 a 100, con l'esperienza: ripulire un piano intero vale circa due livelli. Morendo si tiene, con i suoi punti.
 - **Morte:** si perdono corredo, zaino e monete. Restano livello, esperienza, borse e forziere. Il fabbro presta il corredo di partenza.
 - **Uscire dal gioco senza dormire:** gli oggetti restano, la discesa ricomincia dal primo piano.
-- **Campioni:** da cinque a sette per piano, più grossi, con un vizio fra cinque (svelto, gelido, ardente, vorace, duro). Stanno a guardia dei forzieri più ricchi.
-- **Mercanti:** il fabbro vende armi e vesti e riforgia un oggetto portandolo al livello del piano più profondo raggiunto; la guaritrice vende pozioni e gioie; l'ostessa sacchi a pelo e borse. La merce cambia a ogni ritorno. Si vende a un quarto del prezzo.
-- **Fuori dal combattimento** la vita torna del 2% al secondo, dopo cinque secondi di quiete.
+- **Quanti:** circa 150 nemici per piano, e da sei a nove campioni, a guardia dei forzieri più ricchi.
+- **Mercanti:** il fabbro vende armi e vesti e riforgia un oggetto portandolo al livello del piano più profondo raggiunto; la guaritrice vende pozioni, pergamene e gioie, e ridà i punti; l'ostessa pergamene, sacchi a pelo e borse. La merce cambia a ogni ritorno. Si vende a un quarto del prezzo.
+- **Fuori dal combattimento** la vita torna dell'1,2% al secondo, dopo cinque secondi di quiete.
 - **Parole:** «livello» è di chi scende e degli oggetti, «piano» è del dungeon.
-- La cura è il sesto tasto e rende il 38% della vita ogni 19 secondi.
+- La cura è il sesto tasto e rende il 33% della vita ogni 24 secondi.
 - **Rifugi e sacco a pelo:** nei rifugi il fuoco cura il 7% al secondo e chi insegue torna indietro. Il sacco si stende ovunque, se nessuno insegue. Dormire salva ed esce. Il salvataggio si consuma quando si riprende: per salvare di nuovo serve un altro rifugio o un altro sacco.
 - **Scala per il paese:** si può risalire in ogni momento dall'arrivo del livello, ma la discesa ricomincia dal primo.
 - Dopo il decimo livello la scala è crollata: è il confine di questa versione.
 - **Forziere personale** accanto al fuoco del paese, sessanta posti più le monete: ciò che sta lì non si perde. Era una mia proposta; Dante non si è ancora espresso.
 
 ## Struttura
-- Le regole avanzano a passi fissi di 1/60 di secondo; il disegno interpola fra due passi. `ostacoli.js`, `moto.js`, `armi.js`, `mosse.js`, `poteri.js`, `oggetti.js`, `livello.js` e `nemici.js` non toccano né grafica né pagina: lo controlla `tools/controlla.py`.
+- Le regole avanzano a passi fissi di 1/60 di secondo; il disegno interpola fra due passi. `doti.js`, `ostacoli.js`, `moto.js`, `armi.js`, `mosse.js`, `poteri.js`, `oggetti.js`, `livello.js` e `nemici.js` non toccano né grafica né pagina: lo controlla `tools/controlla.py`.
 - Un luogo (`mondo.js`) tiene geometrie, luci, fuochi e ostacoli. Chi costruisce usa `Geo` di `build.js`, poi `posa`.
 - L'aspetto di un personaggio è un abito di partenza (`abiti.js`) più i pezzi indossati: `ar` busto, `pal` tinte, `hel` testa, `sho` spalle, `ck` mantello, `wp` armi.
 - Audio: `suoni.js` parte al primo clic o tasto (i browser non permettono altro). Un foglio solo di effetti, `audio/suoni.mp3`, e tre brani. `VERSIONE` in `suoni.js` cambia solo se cambiano i file in `audio/`.
@@ -53,6 +70,7 @@ Aggiornate alla versione 0.7.0, 1 gennaio 2027.
 - **Armi e abilità.** `armi.js` è la tabella: ogni mossa è un oggetto con i suoi numeri (arco, tiro, zona, raggio, lampo, salto, scudo...). `mosse.js` fa avanzare catena e ricariche. `poteri.js` decide che cosa succede all'impatto: sono metodi della mischia. `effetti.js` traduce gli eventi in luce e suoni. Per aggiungere un'arma basta una voce in `ARMI`, un modello in `arsenale.js` e un'icona in `icone.js`.
 - **Oggetti.** `oggetti.js` li genera, li pesa e li nomina: di ogni oggetto si salvano solo pochi numeri. `kitDi()` ricava le nove abilità, `conta()` le statistiche. `pezzi3d.js` ne fa il modello, usato a terra, in mano, in aria e fotografato per l'icona.
 - **Personaggi.** `eroi.js`: elenco in `elerik:eroi`, con zaino, forziere, corredo e l'eventuale discesa in pausa. `aspettoDi()` veste il corpo con ciò che si indossa. Il campo `solo` segna quelli che non potranno giocare in rete.
+- **Portale.** `passaggio.js` disegna l'arco e ciò che si vede dentro. In `gioco.js`: `legge`, `attraversa`, `ritorna`; `sospeso` tiene in memoria il piano lasciato, `h.disc.portale` lo segna nel salvataggio.
 - **Finestre.** `finestre.js`: zaino, abilità, mercanti, forziere, creazione. Aprendole il gioco da soli si ferma.
 - **Il borgo:** `borgo.js` ha gli edifici (muri con intonaco caduto, finestre, porte, tetti, scale, passaggi coperti, torre, portico) e ogni pezzo porta con sé i suoi ostacoli; `paese.js` li mette in pianta. Ciò che è minuto e non fa ombra va in `g.fini`, che sulle schede deboli si nasconde da lontano. `orizzonte.js` disegna i monti.
 - In paese gira la stessa mischia di sotto, con i fantocci come bersagli.
@@ -73,12 +91,13 @@ Browser senza scheda grafica: valgono calcolo e triangoli, non i fotogrammi al s
 - Regole, pose ed effetti in combattimento nel dungeon: 0,6 ms per fotogramma.
 - Dungeon: circa 400 mila triangoli e 54 chiamate in una stanza. Costruire un piano richiede da tre a quattro secondi nel browser di prova.
 - Paese: fino a 1,4 milioni di triangoli e circa 510 chiamate di disegno.
-- Bilanciamento, con un combattente automatico poco pronto a schivare: ogni arma batte sei nemici al primo piano; contro i guardiani le vittorie vanno dal 50% al 100% e la durata da 27 a 55 secondi. Tabella intera: `node tools/prove/dungeon.mjs 10 tutto`.
+- Bilanciamento, con un combattente automatico che schiva un colpo su tre e beve due pozioni: un gruppo di cinque nemici si vince nel 92-98% dei casi perdendo un terzo della vita, un campione con la scorta nel 96%; i guardiani nel 58% ai piani 1, 5 e 10, in poco più di 40 secondi. Schivandone due su tre, i guardiani si vincono tre volte su quattro. Fino alla 0.7 il combattente distratto vinceva dal 50% al 100%. Tabella intera: `node tools/prove/dungeon.mjs 10 tutto 12 - .35` (l'ultimo numero è la prontezza).
+- Scudo e mazza restano i corredi più deboli nella prova, perché il combattente automatico non usa la parata perfetta.
 
 ## Da verificare
 - Fotogrammi al secondo su una scheda grafica vera (F9 li mostra).
 - Presa del mouse e ritorno da Esc in Firefox e Safari. In Chrome la presa funziona.
-- Difficoltà con una persona vera: finora l'ha misurata solo il combattente automatico. Da guardare: quanto pesano gli oggetti trovati, se i guardiani durano troppo, se le monete bastano.
+- Difficoltà con una persona vera: finora l'ha misurata solo il combattente automatico. Da guardare: se stamina e mana stringono troppo o troppo poco, se con il bottino più raro le monete bastano, se senza la strada segnata il guardiano si trova in un tempo ragionevole.
 - Volumi relativi di musica ed effetti: tarati sulle misure, non a orecchio.
 
 ## Che cosa manca
@@ -87,6 +106,7 @@ Browser senza scheda grafica: valgono calcolo e triangoli, non i fotogrammi al s
 - Tasti riassegnabili: la tabella `AZIONI` in `comandi.js` è pronta, manca la finestra.
 
 ## Versioni
+- **0.8.0** Caratteristiche con punti a ogni livello, requisiti, stamina e mana; saldezza, debolezze, schivata e parata perfette, tre nemici nuovi, quattro mosse nuove dei guardiani più la sentenza, doppi vizi; bottino molto più raro, trenta opere uniche nuove, incanto che dimezza il costo; pergamene del portale; strada segnata e freccia del guardiano solo per chi sviluppa.
 - **0.7.0** Malpasso ricostruito come borgo di pietra abruzzese, monti all'orizzonte, ora e tempo che cambiano, schermata iniziale in piazza, scollo delle vesti più sottile, telecamera che non entra nelle scale.
 - **0.6.0** Dungeon rifatto: venti forme di stanza con parti di altezza diversa, arcate e volte vere, dislivelli dentro le stanze, quattro zone con pietre e arredi propri, rientranze nei passaggi, stanze nascoste dietro archi murati, circa cinquanta arredi nuovi, lumini rossi al posto delle crepe, mappa con la forma delle stanze. Aria più limpida e buio tinto dalla zona.
 - **0.5.1** Movimenti: inerzia a molla su busto, braccia e armi (`MOLLE` in `rig.js`, più lenta per le armi pesanti), frenata dallo scatto, salto con caduta più decisa, un istante di grazia oltre il bordo, passo verso il bersaglio (`accosta`), chi è colpito si ferma e cede dal lato giusto, scie delle armi nemiche, contraccolpi e rollio della telecamera.

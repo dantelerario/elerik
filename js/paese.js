@@ -236,7 +236,7 @@ export async function paese(avanza = async () => { }, q = 2) {
   W.cose.push({ k: 'grata', x: CHIESA[0], y: cy + SCALA.fondo, z: CHIESA[1] - 9.4, r: 2.4 });
   // il forziere di chi scende: accanto al fuoco, dove la guaritrice lo vede
   { const [x, z, a] = [11.3, 10.4, -.5], y = W.h(x, z), g = W.geo(); g.push(x, y, z, a); cassa(g, 1); g.pop(); W.posa(g); const c = new BB.Geo(); c.gy = () => -9; coperchio(c, 1); W.pezzo(c, x - Math.sin(a) * .38, y + .575, z - Math.cos(a) * .38, a); W.O.metti([{ t: 0, x, z, hx: .7, hz: .45, a, y0: y - 1, y1: y + .95, vetro: 1 }]); W.cose.push({ k: 'banco', x, y, z, r: 2.4 }); }
-  W.nascita = { x: .3, z: 54.5, yaw: Math.PI };
+  W.nascita = { x: .3, z: 54.5, yaw: Math.PI }; W.portale = { x: -5.6, z: 18.4, yaw: .9 }; // dove si apre il portale di una pergamena
   // luce calda di ogni finestra e di ogni fuoco, anche lontano
   W.pianta = W.rileva(); W.lmI = .72; W.lmR = 1.25; W.lmB = .15;
   const su = (x, z, dy = 0) => [x, W.O.suolo(x, z, W.h(x, z) + 1.2) + dy, z, r() * TAU];

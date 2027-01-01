@@ -1,18 +1,20 @@
-// REGOLE. Come ci si muove: corsa, salto, schivata, vigore. Solo numeri: lo stesso passo gira nel browser e nel server.
+// REGOLE. Come ci si muove: corsa, salto, schivata, stamina. Solo numeri: lo stesso passo gira nel browser e nel server.
 import { clamp, damp, angDiff } from './util.js';
+import { RISERVE } from './doti.js';
 
 export const PASSO = 1 / 60; // le regole avanzano sempre di questo tempo, qualunque sia lo schermo
 export const CORPO = { r: .34, h: 1.8 };
 export const MOTO = {
   corsa: 6.6, guardia: 5.6, indietro: .7, // metri al secondo; con l'arma alta si va più piano, all'indietro ancora di più
-  scatto: { v: 9.6, costo: 16, soglia: 12 }, // correre a tutta: fuori dal combattimento è gratis, in combattimento consuma vigore al secondo; sotto la soglia non si riparte
+  scatto: { v: 9.6, costo: 8, lotta: 15, soglia: 20 }, // correre a tutta consuma stamina al secondo, il doppio in combattimento; finita, non si riparte sotto la soglia
   salto: 6.1, peso: 18, cade: 25, // il salto arriva a un metro; scendendo si pesa di più, così è più deciso
   grazia: .1, attesa: .13, // si salta ancora un istante dopo il bordo, e un tasto premuto appena prima di toccare terra vale
-  capriola: { t: .74, strada: 6, salvo: .56, costo: 50 }, // durata, metri, secondi in cui i colpi passano a vuoto, vigore speso
-  vigore: 100, ripresa: 7, // due capriole piene; una torna in circa sette secondi
+  capriola: { t: .74, strada: 6, salvo: .5, costo: 30, perfetta: .2 }, // durata, metri, secondi in cui i colpi passano a vuoto, stamina spesa; schivare un colpo in questi primi istanti è una schivata perfetta
 };
-export const corpo = (x = 0, y = 0, z = 0, yaw = 0) => ({ x, y, z, vx: 0, vy: 0, vz: 0, yaw, terra: true, vig: MOTO.vigore, cap: null, guardia: 0, freno: 1, corre: false, slancio: null, spinta: null, stordito: 0, evita: 0 });
+export const corpo = (x = 0, y = 0, z = 0, yaw = 0) => ({ x, y, z, vx: 0, vy: 0, vz: 0, yaw, terra: true, sta: RISERVE.sta, staMax: RISERVE.sta, mana: RISERVE.mana, manaMax: RISERVE.mana, sosta: 0, cap: null, guardia: 0, freno: 1, corre: false, slancio: null, spinta: null, stordito: 0, evita: 0 });
 
+// spende stamina o mana: per un poco non torna
+export const spende = (s, k, v) => { if (k === 'mana') s.mana = Math.max(0, s.mana - v); else { s.sta = Math.max(0, s.sta - v); s.sosta = RISERVE.sosta; } };
 // c: ciò che chiede chi gioca. x, z: direzione nel mondo (lunghezza al più 1); mira: dove guarda; corre: tasto dello scatto tenuto; salta, schiva: richieste di questo passo
 // restituisce che cosa è successo: 'salto', 'atterra', 'capriola'
 export function muovi(s, c, W, dt = PASSO) {
@@ -20,13 +22,14 @@ export function muovi(s, c, W, dt = PASSO) {
   s.guardia = Math.max(0, s.guardia - dt); if (s.evita > 0) s.evita -= dt; if (s.stordito > 0) { s.stordito = Math.max(0, s.stordito - dt); }
   let L = Math.hypot(c.x, c.z), mx = c.x, mz = c.z; if (s.stordito > 0) L = mx = mz = 0; if (L > 1) { mx /= L; mz /= L; L = 1; }
   // scatto: si corre dove si vuole andare, senza più coprirsi. Mentre si colpisce non si può
-  const lotta = s.guardia > 0, puo = c.corre && L > .1 && !s.cap && s.freno === 1 && !(s.stordito > 0); s.corre = puo && (!lotta || (s.corre ? s.vig > 0 : s.vig > S.soglia));
-  s.vig = clamp(s.vig + (s.cap ? 0 : s.corre && lotta ? -S.costo : MOTO.ripresa * (s.ripresa || 1)) * dt, 0, MOTO.vigore);
+  const lotta = s.guardia > 0, puo = c.corre && L > .1 && !s.cap && s.freno === 1 && !(s.stordito > 0); s.corre = puo && (s.corre ? s.sta > 0 : s.sta > S.soglia);
+  if (s.corre) spende(s, 'sta', (lotta ? S.lotta : S.costo) * dt); else if (s.sosta > 0) s.sosta -= dt; else if (!s.cap) s.sta = Math.min(s.staMax, s.sta + RISERVE.ripresa * (s.ripresa || 1) * dt);
+  s.sta = clamp(s.sta, 0, s.staMax); s.mana = clamp(s.mana + RISERVE.ripresaM * (s.ripresaM || 1) * (lotta ? 1 : 2.5) * dt, 0, s.manaMax);
 
-  if (c.schiva && !s.cap && s.terra && s.vig >= K.costo && !(s.stordito > 0)) {
+  if (c.schiva && !s.cap && s.terra && s.sta >= K.costo && !(s.stordito > 0)) {
     // senza direzione si rotola all'indietro, continuando a guardare avanti
     const dietro = L < .1, a = dietro ? c.mira + Math.PI : Math.atan2(mx, mz);
-    s.cap = { t: 0, x: Math.sin(a), z: Math.cos(a), verso: dietro ? -1 : 1 }; s.yaw = dietro ? c.mira : a; s.vig -= K.costo; evento = 'capriola';
+    s.cap = { t: 0, x: Math.sin(a), z: Math.cos(a), verso: dietro ? -1 : 1 }; s.yaw = dietro ? c.mira : a; spende(s, 'sta', K.costo); evento = 'capriola';
   }
   if (s.cap) {
     // si parte forte e si rallenta; l'area sotto la curva è esattamente la strada della capriola

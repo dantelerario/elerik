@@ -3,6 +3,7 @@
 // Una mossa. gesto: animazione in rig.js; t: durata; colpo o colpi: a che punto arriva l'impatto (0-1); danno: moltiplica la forza; rec: ricarica in secondi; freno: quanto ci si muove intanto
 //  da vicino: arco (radianti), r (portata), centro (metri davanti a sé attorno a cui cade), dash: [da, a, metri al secondo], passo: slancio
 //  tiro: { k, v, r, n, apre, segue, fora, g, raggio, portata, torna }   zona: { r, lungo, t, dura, ogni, n, sparsi, qui, attira }   raggio: { l, w }   lampo: { l, salti, cala }
+//  costo, usa: quanta stamina o quanto mana spende (le calcola costa(), in fondo alle armi)
 //  salto: metri in un istante (dietro: 1 alle spalle di chi si mira); scudo: [quota di vita, secondi]; para: secondi; furia: { t, forza, passo, ric }; velo: secondi; torretta: { t, ogni, lungo }
 //  su chi è colpito: stordisce, gela, rallenta, paura (secondi), spinge, attira (metri), marchia, sanguina, veleno, brucia (quota del danno), vampiro (quota che torna in vita), finisce (moltiplica sotto un terzo di vita)
 import { Tx } from './lingua.js';
@@ -17,7 +18,7 @@ const S = o => ({ passo: 0, danno: o.arco || o.tiro || o.zona || o.raggio || o.l
 // ---------- a due mani ----------
 const spadone = {
   n: Tx('Spadone'), g: 'f', mani: 2, posa: 'two', ruolo: 'tank', lama: 1.28, modello: 'spadone', catena: { freno: .55, attesa: .55, mosse: [
-    S({ gesto: 'slash', t: .66, colpo: .455, arco: 2.2, r: 3.1, passo: .5, danno: .9 }), S({ gesto: 'slash2', t: .62, colpo: .45, arco: 2.2, r: 3.1, passo: .5, danno: .9 }), S({ gesto: 'chop', t: .92, colpo: .5, arco: 1.5, r: 3.4, passo: .9, danno: 1.5, forte: 1 })] },
+    S({ gesto: 'slash', t: .66, colpo: .455, arco: 2.2, r: 3.1, passo: .5, danno: .97 }), S({ gesto: 'slash2', t: .62, colpo: .45, arco: 2.2, r: 3.1, passo: .5, danno: .97 }), S({ gesto: 'chop', t: .92, colpo: .5, arco: 1.5, r: 3.4, passo: .9, danno: 1.65, forte: 1 })] },
   ab: [
     S({ id: 'giro', n: Tx('Giro di lama'), ic: 'giro', testo: Tx('Due giri completi. Colpisce tutti attorno, e puoi muoverti.'), gesto: 'whirl', t: .95, colpi: [.34, .68], arco: 7, r: 3.3, danno: .95, rec: 8, freno: .85, forte: 1 }),
     S({ id: 'carica', n: Tx('Carica'), ic: 'carica', testo: Tx('Un balzo in avanti di otto metri, con la lama davanti.'), gesto: 'stab', t: .72, colpo: .66, arco: 1.7, r: 3.4, danno: 1.6, rec: 10, dash: [.08, .62, 20], forte: 1 }),
@@ -53,7 +54,7 @@ const falce = {
 };
 const arco = {
   n: Tx('Arco'), g: 'r', mani: 2, posa: 'bow', ruolo: 'stealth', modello: 'arcol', tira: 1, catena: { freno: .8, attesa: .6, mosse: [
-    S({ gesto: 'shoot', t: .74, colpo: .5, tiro: { k: 'freccia', v: 48, r: .2, g: 3, portata: 42 }, danno: .92 }), S({ gesto: 'shoot', t: .74, colpo: .5, tiro: { k: 'freccia', v: 48, r: .2, g: 3, portata: 42 }, danno: .92 }), S({ gesto: 'shoot', t: .92, colpo: .56, tiro: { k: 'freccia', v: 56, r: .24, g: 2, fora: 2, portata: 46 }, danno: 1.42, forte: 1 })] },
+    S({ gesto: 'shoot', t: .74, colpo: .5, tiro: { k: 'freccia', v: 48, r: .2, g: 3, portata: 42 }, danno: 1 }), S({ gesto: 'shoot', t: .74, colpo: .5, tiro: { k: 'freccia', v: 48, r: .2, g: 3, portata: 42 }, danno: 1 }), S({ gesto: 'shoot', t: .92, colpo: .56, tiro: { k: 'freccia', v: 56, r: .24, g: 2, fora: 2, portata: 46 }, danno: 1.55, forte: 1 })] },
   ab: [
     S({ id: 'ventaglio', n: Tx('Ventaglio'), ic: 'ventaglio', testo: Tx('Cinque frecce insieme, aperte davanti a te.'), gesto: 'shoot', t: .8, colpo: .52, tiro: { k: 'freccia', v: 44, r: .24, n: 5, apre: .55, portata: 26 }, danno: .75, rec: 7, freno: .7 }),
     S({ id: 'passofreccia', n: Tx('Un passo più in là'), ic: 'indietro', testo: Tx('Salti indietro di otto metri e la freccia inchioda chi ti insegue. In volo nessuno ti prende.'), gesto: 'shoot', t: .62, colpo: .34, dash: [.02, .75, -17], salvo: .45, tiro: { k: 'freccia', v: 48, r: .3, portata: 30 }, danno: 1.1, gela: 1.6, rec: 10 }),
@@ -85,9 +86,9 @@ const B = {
     S({ id: 'corazza', n: Tx('Corazza di ghiaccio'), ic: 'corazza', testo: Tx('Assorbe un terzo della tua vita per sette secondi. Quando finisce, si rompe addosso agli altri.'), gesto: 'scudo!', t: .7, colpo: .3, scudo: [.33, 7], rompe: 1.4, danno: 1.4, rec: 18 }),
     S({ id: 'bufera', n: Tx('Bufera'), ic: 'bufera', testo: Tx('Sei secondi di grandine sul punto che guardi. Chi ci sta dentro rallenta.'), gesto: 'folgore!', t: 1.05, colpo: .34, zona: { k: 'gel', r: 5.6, lungo: 32, t: .4, dura: 6, ogni: .5 }, danno: .44, rec: 26, rallenta: 1.2 })]),
   spi: bastone(Tx('Bastone del tuono'), 'spi', [
-    S({ id: 'folgore', n: Tx('Folgore'), ic: 'folgore', testo: Tx('Una linea istantanea di ventisei metri: colpisce tutti quelli che attraversa.'), gesto: 'folgore!', t: .75, colpo: .3, raggio: { l: 26, w: .9 }, danno: 1.9, rec: 6, forte: 1 }),
+    S({ id: 'folgore', n: Tx('Folgore'), ic: 'folgore', testo: Tx('Una linea istantanea di ventisei metri: colpisce tutti quelli che attraversa.'), gesto: 'folgore!', t: .75, colpo: .3, raggio: { l: 26, w: .9 }, danno: 2.1, rec: 6, forte: 1 }),
     S({ id: 'scarica', n: Tx('Scarica'), ic: 'scarica', testo: Tx('Diventi un fulmine per dieci metri: colpisci dove arrivi.'), gesto: 'svelto!', t: .45, colpo: .25, salto: 10, arco: 7, r: 3.4, onda: 'spi', danno: 1.3, rec: 11, stordisce: .6 }),
-    S({ id: 'catena', n: Tx('Fulmine a catena'), ic: 'catena', testo: Tx('Salta fra sei nemici vicini, perdendo un poco di forza a ogni salto.'), gesto: 'luce!', t: .75, colpo: .3, lampo: { l: 28, salti: 5, cala: .87 }, danno: 1.6, rec: 9 }),
+    S({ id: 'catena', n: Tx('Fulmine a catena'), ic: 'catena', testo: Tx('Salta fra sei nemici vicini, perdendo un poco di forza a ogni salto.'), gesto: 'luce!', t: .75, colpo: .3, lampo: { l: 28, salti: 5, cala: .87 }, danno: 1.8, rec: 9 }),
     S({ id: 'occhio', n: Tx('Occhio del temporale'), ic: 'occhio', testo: Tx('Per quattro secondi i fulmini cadono a caso in un cerchio di sette metri dove guardi.'), gesto: 'folgore!', t: 1.05, colpo: .34, zona: { k: 'spi', r: 7, lungo: 32, t: .3, dura: 4.2, ogni: .3, sparsi: 2.4 }, danno: 1.05, rec: 26, forte: 1 })]),
   omb: bastone(Tx('Bastone d’ossa'), 'omb', [
     S({ id: 'teschio', n: Tx('Teschio errante'), ic: 'teschio', testo: Tx('Insegue da solo chi stai guardando, e scoppia.'), gesto: 'ombra!', t: .8, colpo: .3, tiro: { k: 'omb', v: 15, r: .5, segue: 4, raggio: 2.6, portata: 40, grande: 1 }, danno: 1.9, rec: 7 }),
@@ -99,10 +100,10 @@ const B = {
 // ---------- a una mano: catena e due abilità ----------
 const spada = {
   n: Tx('Spada'), g: 'f', mani: 1, ruolo: 'melee', lama: .9, modello: 'spada', catena: { freno: .65, attesa: .5, mosse: [
-    S({ gesto: 'slash', t: .52, colpo: .455, arco: 2, r: 2.7, passo: .4, danno: .8 }), S({ gesto: 'slash2', t: .5, colpo: .45, arco: 2, r: 2.7, passo: .4, danno: .8 }), S({ gesto: 'stab', t: .66, colpo: .44, arco: 1, r: 3.2, passo: .8, danno: 1.25, forte: 1 })] },
+    S({ gesto: 'slash', t: .52, colpo: .455, arco: 2, r: 2.7, passo: .4, danno: .9 }), S({ gesto: 'slash2', t: .5, colpo: .45, arco: 2, r: 2.7, passo: .4, danno: .9 }), S({ gesto: 'stab', t: .66, colpo: .44, arco: 1, r: 3.2, passo: .8, danno: 1.45, forte: 1 })] },
   ab: [
-    S({ id: 'affondo', n: Tx('Affondo'), ic: 'affondo', testo: Tx('Scivoli in avanti di sette metri e trapassi chi trovi.'), gesto: 'stab', t: .6, colpo: .6, arco: 1.4, r: 3.2, dash: [.06, .56, 22], danno: 1.6, rec: 8, forte: 1 }),
-    S({ id: 'croce', n: Tx('Doppio taglio'), ic: 'croce', testo: Tx('Due fendenti incrociati che lasciano sanguinare.'), gesto: 'slash', ripete: 'rise', t: .95, colpi: [.24, .72], arco: 2, r: 3, passo: .5, danno: 1.25, rec: 11, sanguina: .5, forte: 1 })],
+    S({ id: 'affondo', n: Tx('Affondo'), ic: 'affondo', testo: Tx('Scivoli in avanti di sette metri e trapassi chi trovi.'), gesto: 'stab', t: .6, colpo: .6, arco: 1.4, r: 3.2, dash: [.06, .56, 22], danno: 1.85, rec: 8, forte: 1 }),
+    S({ id: 'croce', n: Tx('Doppio taglio'), ic: 'croce', testo: Tx('Due fendenti incrociati che lasciano sanguinare.'), gesto: 'slash', ripete: 'rise', t: .95, colpi: [.24, .72], arco: 2, r: 3, passo: .5, danno: 1.4, rec: 11, sanguina: .5, forte: 1 })],
 };
 const ascia = {
   n: Tx('Ascia'), g: 'f', mani: 1, ruolo: 'melee', lama: .55, modello: 'ascia', catena: { freno: .6, attesa: .55, mosse: [
@@ -113,7 +114,7 @@ const ascia = {
 };
 const mazza = {
   n: Tx('Mazza'), g: 'm', mani: 1, ruolo: 'tank', lama: .5, modello: 'mazza', catena: { freno: .58, attesa: .6, mosse: [
-    S({ gesto: 'slash', t: .66, colpo: .455, arco: 1.9, r: 2.6, passo: .3, danno: 1.02 }), S({ gesto: 'chop', t: .92, colpo: .5, arco: 1.3, r: 2.7, passo: .5, danno: 1.62, forte: 1, stordisce: .35 })] },
+    S({ gesto: 'slash', t: .66, colpo: .455, arco: 1.9, r: 2.6, passo: .3, danno: 1.1 }), S({ gesto: 'chop', t: .92, colpo: .5, arco: 1.3, r: 2.7, passo: .5, danno: 1.75, forte: 1, stordisce: .35 })] },
   ab: [
     S({ id: 'rintocco', n: Tx('Rintocco'), ic: 'rintocco', testo: Tx('Un colpo alla testa: stordisce per quasi due secondi.'), gesto: 'slash2', t: .7, colpo: .45, arco: 1.7, r: 2.8, passo: .6, danno: 1.3, rec: 10, stordisce: 1.8, forte: 1 }),
     S({ id: 'terremoto', n: Tx('Terremoto'), ic: 'terra', testo: Tx('Colpisci a terra davanti a te: chi è dentro rallenta per tre secondi.'), gesto: 'slam', t: .95, colpo: .5, arco: 7, r: 3.8, centro: 2.4, danno: 1.8, rec: 13, rallenta: 3, forte: 2 })],
@@ -165,6 +166,12 @@ const torcia = {
 };
 export const ARMI = { spadone, maglio, lancia, falce, arco, balestra, bastfuo: B.fuo, bastgel: B.gel, bastspi: B.spi, bastomb: B.omb, spada, ascia, mazza, pugnale, scettro, bacchetta, scudo, tomo, reliquia, torcia };
 
+// la caratteristica che le fa crescere (se sono più d'una vale la più alta), come colpiscono, e che cosa spendono le abilità: le armi che lanciano magie il mana, le altre la stamina
+export const URTI = { taglio: Tx('tagli'), punta: Tx('punte'), botta: Tx('botte') };
+for (const [L, u, nomi] of [[['frz'], 'taglio', 'spadone ascia'], [['frz'], 'botta', 'maglio mazza scudo'], [['des'], 'punta', 'lancia arco balestra pugnale'], [['frz', 'des'], 'taglio', 'spada'], [['frz', 'int'], 'taglio', 'falce'], [['int'], '', 'bastfuo bastgel bastspi bastomb scettro bacchetta tomo reliquia'], [['frz', 'des', 'int'], 'botta', 'torcia']]) for (const k of nomi.split(' ')) { const A = ARMI[k]; A.doti = L; A.urto = u; A.mana = L[0] === 'int' ? 1 : 0; }
+const costa = (m, mana) => { m.usa = mana ? 'mana' : 'sta'; m.costo ??= Math.round(mana ? 8 + m.rec * 1.3 : 9 + m.rec * 1.1); };
+for (const k in ARMI) for (const m of [...ARMI[k].ab || [], ...ARMI[k].abs || []]) costa(m, ARMI[k].mana);
+
 // ---------- abilità dagli oggetti indossati (7-9) ----------
 // do: su quali pezzi si trova
 export const DONI = {
@@ -186,8 +193,9 @@ export const DONI = {
   bomba: S({ n: Tx('Fiasca di pece'), ic: 'bomba', do: ['ciondolo'], testo: Tx('La lanci dove guardi: scoppia in un cerchio di quattro metri.'), gesto: 'throwx', t: .7, colpo: .46, tiro: { k: 'bomba', v: 20, r: .25, g: 14, raggio: 4, portata: 24 }, danno: 2.2, el: 'fuo', forte: 1, rec: 15 }),
   altare: S({ n: Tx('Altare da viaggio'), ic: 'altare', do: ['ciondolo'], testo: Tx('Per otto secondi, chi sta nel cerchio recupera il 4% della vita al secondo.'), gesto: 'benedici!', t: .65, colpo: .32, zona: { k: 'sacro', r: 4.5, qui: 1, t: 0, dura: 8, ogni: .5, cura: .02 }, danno: 0, el: 'luc', rec: 34 }),
 };
-for (const k in DONI) DONI[k].id = 'd_' + k;
-export const CURA = { id: 'fiato', n: Tx('Fiato'), ic: 'fiato', testo: Tx('Ti fermi un istante e recuperi più di un terzo della vita.'), gesto: 'raise', t: 1.05, colpo: .72, cura: .38, rec: 19, freno: .35 };
+const MAGICI = 'ombra velo corvi presa sguardo veglia cerchio inverno scintilla altare pietra respiro'.split(' ');
+for (const k in DONI) { DONI[k].id = 'd_' + k; DONI[k].costo = Math.round(6 + DONI[k].rec * .85); costa(DONI[k], MAGICI.includes(k)); }
+export const CURA = { id: 'fiato', n: Tx('Fiato'), ic: 'fiato', testo: Tx('Ti fermi un istante e recuperi un terzo della vita. Non costa niente.'), gesto: 'raise', t: 1.05, colpo: .72, cura: .33, rec: 24, freno: .35 };
 // a mani nude: capita solo se ci si toglie tutto
 export const PUGNI = { n: Tx('Mani nude'), mani: 1, posa: 'free', ruolo: 'melee', lama: .3, catena: { freno: .8, attesa: .4, mosse: [S({ gesto: 'bash', t: .5, colpo: .43, arco: 1.5, r: 2, passo: .4, danno: .4 }), S({ gesto: 'offhand', t: .5, colpo: .45, arco: 1.5, r: 2, passo: .4, danno: .4 })] }, ab: [] };
 

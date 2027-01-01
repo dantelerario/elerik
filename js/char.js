@@ -20,6 +20,7 @@ export const RACES = {
   umano: { s: 1, sh: 1.02, bu: 1, ch: 1.02, wa: 1, hi: 1, hd: 1.07, skins: PELLI, hairs: CHIOME, eye: 0x6a5a40 },
   snello: { s: 1, sh: .95, bu: .88, ch: .95, wa: .9, hi: .96, hd: 1.07, skins: PELLI, hairs: CHIOME, eye: 0x6a5a40 },
   robusto: { s: 1.02, sh: 1.1, bu: 1.16, ch: 1.1, wa: 1.12, hi: 1.06, hd: 1.06, skins: PELLI, hairs: CHIOME, eye: 0x6a5a40 },
+  gonfio: { s: 1.05, sh: 1.14, bu: 1.34, ch: 1.5, wa: 1.95, hi: 1.5, hd: .96, skins: [0x8d9468, 0x9a8f6e, 0x7f8a62], hairs: [0x2a2a20], eye: 0xd8e060, glow: .5 },
   bruto: { s: 1.17, sh: 1.2, bu: 1.28, ch: 1.2, wa: 1.22, hi: 1.12, hd: .98, skins: [0x7f8a6d, 0x8b7f6a, 0x6b7a72, 0x9a8f7a], hairs: [0x2a2a20, 0x3a3426, 0x1c2420], eye: 0xe8c04a, glow: .5 },
   marino: { s: .98, sh: .92, bu: .88, ch: .92, wa: .88, hi: .96, hd: 1.08, skins: [0x7f97a6, 0x6b8698, 0x94a8ae, 0x5f7480], hairs: [0x16222c, 0x20343c, 0x3c5560], eye: 0x7fe0e0, glow: .35 },
   silvano: { s: .97, sh: 1.14, bu: 1.2, ch: 1.12, wa: 1.18, hi: 1.12, hd: 1.12, skins: [0xa9785a, 0x94684a, 0x7f5c44], hairs: [0x5a6a34, 0x4a5630, 0x6e5a30, 0x3c4a2c], eye: 0xd8a040 },
@@ -66,7 +67,7 @@ const vesti = (L, d) => { const g = geared(L, d); return d.ar == null && !d.pal 
 export function sculptChar(d, Q = 2) { // Q: dettaglio dei solidi, da 3 (vicinissimo) a 0 (lontano)
   const P = RACES[d.race], L = vesti(LOOK[d.cls] || LOOK.popolano, d), r = rng((d.seed || 1) + d.race + d.cls), fem = d.sex ? 1 : 0, J = joints(d.race, d.sex), dead = L.a === 'dead';
   const pal = [...L.pal]; if (d.tint != null) pal[0] = d.tint;
-  const skin = dead ? 0x6c7663 : d.skin ?? P.skins[(d.sk ?? r.i(0, 9)) % P.skins.length], hair = dead ? 0x55584c : d.hair ?? P.hairs[(d.hc ?? r.i(0, 9)) % P.hairs.length];
+  const gonfio = d.race === 'gonfio', skin = gonfio ? 0x76804a : dead ? 0x6c7663 : d.skin ?? P.skins[(d.sk ?? r.i(0, 9)) % P.skins.length], hair = dead ? 0x55584c : d.hair ?? P.hairs[(d.hc ?? r.i(0, 9)) % P.hairs.length];
   const wolf = d.race === 'lupesco' && !dead, bu = P.bu * (fem ? .86 : 1) * (dead ? .78 : 1) * ({ plate: 1.06, mail: 1.03, scale: 1.04, leather: 1.02, light: .93, robe: .95 }[L.a] || 1), armored = L.a === 'plate' || L.a === 'mail' || L.a === 'scale', WP = d.tool ? d.tool.split(',') : d.wp ? d.wp.split(',') : L.w, robe = L.a === 'robe' || L.a === 'coat';
   const M = {
     skin: mat(skin, wolf ? LAY.fur : dead ? LAY.leather : LAY.skin, wolf || dead ? .95 : .62, 0, { nz: wolf ? .3 : dead ? .5 : .035, edge: dead ? .5 : .1, flat: 1, soft: dead ? 0 : 1 }), skin2: mat(V.mul(mat(skin).c, .78), LAY.skin, .6, 0, { flat: 1 }), lip: mat(V.mul([mat(skin).c[0], mat(skin).c[1] * (fem ? .56 : .76), mat(skin).c[2] * (fem ? .62 : .78)], fem ? .8 : .86), LAY.skin, .42, 0, { flat: 1 }),
@@ -104,8 +105,10 @@ export function sculptChar(d, Q = 2) { // Q: dettaglio dei solidi, da 3 (vicinis
     S.ell(V.add(K, [0, .005, .014]), [.056 * bu, .06, .052 * bu], { mat: mLeg, bone: b('shin', s), k: .02 });
     S.cone(K, F, .056 * bu, .042 * bu, { mat: mBoot, bone: b('shin', s), k: .02 });
     S.ell(V.add(V.mix(K, F, .28), [0, 0, -.026]), [.057 * bu, .115, .055 * bu], { mat: mBoot, bone: b('shin', s), k: .03 });
-    if (dead && s > 0) { S.ell([0, 1.13, .1], [.09, .1, .07], { op: 1, k: .05 }); for (let i = 0; i < 5; i++) S.tor([0, 1.235 + i * .046, -.008 + i * .004], (.162 - Math.abs(i - 2) * .006) * P.ch, (.121 - Math.abs(i - 2) * .004) * P.ch, .0125, { rot: [.22, 0, 0], mat: 'bone', bone: B.chest, k: .012 }); S.box([0, 1.33, .122 * P.ch], [.016, .11, .012], .008, { mat: 'bone', bone: B.chest, k: .01, rot: [-.05, 0, 0] }); two(q => S.cone([.02 * q, 1.5, .06], [.15 * q, 1.485, .03], .014, .012, { mat: 'bone', bone: B.chest, k: .012 })); }
+    if (dead && s > 0 && !gonfio) { S.ell([0, 1.13, .1], [.09, .1, .07], { op: 1, k: .05 }); for (let i = 0; i < 5; i++) S.tor([0, 1.235 + i * .046, -.008 + i * .004], (.162 - Math.abs(i - 2) * .006) * P.ch, (.121 - Math.abs(i - 2) * .004) * P.ch, .0125, { rot: [.22, 0, 0], mat: 'bone', bone: B.chest, k: .012 }); S.box([0, 1.33, .122 * P.ch], [.016, .11, .012], .008, { mat: 'bone', bone: B.chest, k: .01, rot: [-.05, 0, 0] }); two(q => S.cone([.02 * q, 1.5, .06], [.15 * q, 1.485, .03], .014, .012, { mat: 'bone', bone: B.chest, k: .012 })); }
   });
+  // un ventre che sta per cedere, con le bolle che fanno luce
+  if (gonfio) { S.ell([0, 1.09, .13], [.3, .27, .27], { mat: 'skin', bone: B.spine, k: .09 }); S.ell([.05, 1.3, .1], [.24, .17, .18], { mat: 'skin', bone: B.chest, k: .09 }); S.ell([0, 1.5, -.07], [.2, .13, .13], { mat: 'skin', bone: B.chest, k: .08 }); for (const [x, y, z, q] of [[.15, 1.17, .34, .05], [-.11, 1.03, .375, .062], [.03, 1.26, .31, .034], [-.2, 1.2, .27, .042], [.2, .98, .29, .035], [-.02, .93, .33, .03], [.17, 1.42, .17, .038], [-.16, 1.5, .02, .046], [-.09, 1.4, .2, .028]]) S.ell([x, y, z + .008], [q * .74, q * .74, q * .6], { mat: 'glow', bone: y > 1.28 ? B.chest : B.spine, k: .012 }); S.cone([.1, 1.33, .29], [-.07, .88, .33], .012, .009, { mat: 'muso', bone: B.spine, k: .02 }); }
   // ===== mani e piedi: solidi =====
   mani(S, { J, bu, fem, Q, mano: mHand, B });
   piedi(S, { J, bu, fem, Q, m: dead ? 'skin' : mBoot, suola: dead ? null : 'dark', ferro: L.a === 'plate' ? 'met' : null, B });
