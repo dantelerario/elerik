@@ -21,13 +21,14 @@ export function raggi(c, p, R, tinta, forza = .3) {
     fragmentShader: `varying vec3 v; varying float a; uniform vec3 uTi; uniform float uTime; ${NOISE_GLSL} void main(){ float n=fbm(vec2(v.x*2.2+v.z*3.,v.y*1.4-uTime*.05+v.z)); float k=smoothstep(1.,.15,abs(v.x))*smoothstep(0.,.08,v.y)*pow(1.-v.y,1.3)*(.35+n*.9)*(.75+.25*sin(uTime*.5+v.z)); gl_FragColor=vec4(uTi*k*a,k); }` });
   const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 6; return me;
 }
-// acqua ferma dei sotterranei: scura, increspata appena, prende la luce dei fuochi vicini dalla mappa di luce. L: [x, y, z, larghezza, lunghezza]
-export function acqua(L) {
+// acqua ferma dei sotterranei: scura, increspata appena, prende la luce dei fuochi vicini dalla mappa di luce. L: [x, y, z, larghezza, lunghezza]; T: specchi tondi [x, y, z, raggio, irregolare]
+export function acqua(L, T = []) {
   const P = [], ix = []; for (const [x, y, z, w, d] of L) { const k = P.length / 3; P.push(x - w / 2, y, z + d / 2, x + w / 2, y, z + d / 2, x + w / 2, y, z - d / 2, x - w / 2, y, z - d / 2); ix.push(k, k + 1, k + 2, k, k + 2, k + 3); }
+  for (const [x, y, z, R, h = 0] of T) { const k = P.length / 3, n = 18, r = rng(Math.round(x * 31 + z * 17) >>> 0), f = r() * 6; P.push(x, y, z); for (let i = 0; i < n; i++) { const a = -i / n * Math.PI * 2, q = R * (1 + h * (.22 * Math.sin(a * 2 + f) + .13 * Math.sin(a * 5 + f * 2))); P.push(x + Math.cos(a) * q, y, z + Math.sin(a) * q); ix.push(k, k + 1 + i, k + 1 + (i + 1) % n); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(ix); g.computeBoundingSphere();
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...U }, vertexShader: 'varying vec3 w; void main(){ w=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
     fragmentShader: `varying vec3 w; uniform sampler2D uLM; uniform vec4 uLMp; uniform float uTime; ${NOISE_GLSL} ${FOG_GLSL}
 float h(vec2 p){ return vn(p*1.1+uTime*vec2(.11,.07))*.6+vn(p*2.7-uTime*vec2(.13,-.1))*.3; } void main(){ vec3 V=normalize(cameraPosition-w); float a=h(w.xz),b=h(w.xz+vec2(.12,0.)),c=h(w.xz+vec2(0.,.12)); vec3 n=normalize(vec3((a-b)*1.1,1.,(a-c)*1.1)); vec3 R=reflect(-V,n); float F=.04+.96*pow(1.-max(dot(n,V),0.),4.);
- vec3 l=vec3(0.); for(int i=1;i<5;i++){ vec3 q=w+R*float(i)*2.2; vec3 t=texture2D(uLM,q.xz*uLMp.x+.5).rgb; l+=t*t/float(i); } l=l/(1.+l*1.6); vec3 o=vec3(.004,.010,.008)+l*F*.34*vec3(1.,.86,.62)+l*.03*vec3(.5,.8,.6); float s=smoothstep(.62,.7,a)*.5; o+=l*s*.03; gl_FragColor=vec4(applyFog(o,cameraPosition,w),.9); }` });
+ vec3 l=vec3(0.); for(int i=1;i<5;i++){ vec3 q=w+R*float(i)*2.2; vec3 t=texture2D(uLM,q.xz*uLMp.x+.5).rgb; l+=t*t/float(i); } l=l/(1.+l*1.6); vec3 o=vec3(.003,.0062,.0058)+l*F*.55*vec3(1.,.86,.64)+l*.03*vec3(.5,.8,.6); float s=smoothstep(.62,.7,a)*.5; o+=l*s*.03; gl_FragColor=vec4(applyFog(o,cameraPosition,w),.9); }` });
   const me = new THREE.Mesh(g, m); me.renderOrder = 4; me.frustumCulled = false; return me;
 }

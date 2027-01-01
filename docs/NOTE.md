@@ -1,6 +1,6 @@
 # Note di progetto
 
-Aggiornate alla versione 0.5.1, 31 dicembre 2026.
+Aggiornate alla versione 0.6.0, 1 gennaio 2027.
 
 ## Scelte di Dante
 - **Multigiocatore:** un server Node, fino a 20 persone. Il gioco da soli gira tutto nel browser, e i suoi personaggi si usano solo da soli.
@@ -19,8 +19,11 @@ Aggiornate alla versione 0.5.1, 31 dicembre 2026.
 - Scatto con Maiusc: 9,6 m/s, gratis fuori dal combattimento; in combattimento consuma 16 di vigore al secondo e non parte sotto 12. La schivata passa a V e al clic destro.
 - Paese dopo la pioggia: pozze, fango, nebbia bassa. Le finestre e i fuochi illuminano da lontano grazie alla mappa di luce, usata anche all'aperto.
 - Musica: chitarra a dodici corde in sei ottavi lenti, re minore con il mi acuto fermo sotto tutto il giro; flauto, tamburi lontani, voci. Fra un ascolto e l'altro restano undici secondi di solo ambiente.
-- **Livelli:** 400 metri per lato, 40 stanze di otto tipi più arrivo, sala del guardiano e due rifugi; dislivelli fino a 4,8 metri fra stanze vicine. Dall'arrivo alla scala ci sono da 360 a 860 metri di strada.
-- **Orientarsi:** le crepe luminose corrono solo lungo la strada più breve dall'arrivo al guardiano. Entrando in una stanza la mappa ne mostra tutte le porte. Una freccia sul bordo della mappa piccola indica il guardiano, poi la scala.
+- **Livelli:** 400 metri per lato, circa 40 stanze di venti forme (chiesa con navate e transetto, chiostro, voragine con il ponte, prigione, biblioteca, laboratorio, mausoleo, grotta e altre), più arrivo, sala del guardiano, due rifugi e da una a tre stanze nascoste. Dall'arrivo alla scala ci sono da 330 a 1070 metri di strada.
+- **Zone:** ogni piano mescola tre zone su quattro: sacro, ossa, acqua, frana. Cambiano pietre, pavimenti, arredi, passaggi, nemici e colore del buio.
+- **Dislivelli dentro le stanze:** palchi, fosse, cori rialzati, voragini. Dal basso un salto di 1,2 metri si scala saltando; i nemici passano solo dalle scale.
+- **Stanze nascoste:** dietro un arco murato da cui filtra luce. F lo sfonda. Dentro c'è un forziere ricco e un campione. Non servono mai per scendere.
+- **Orientarsi:** due lumini rossi ardono ai lati delle porte sulla strada più breve dall'arrivo al guardiano, e alle svolte dei passaggi. Entrando in una stanza la mappa ne mostra la forma e tutte le porte. Una freccia sul bordo della mappa piccola indica il guardiano, poi la scala.
 - **Guardiani:** un corpo fra sette, un nome composto, due colpi di base e tre mosse pescate da sette. A metà vita si arrabbiano, vanno più in fretta e ne usano una quarta. I pericoli si leggono a terra; gli anelli si saltano o si schivano.
 - **Armi:** venti famiglie. Dieci a due mani (spadone, maglio, lancia, falce, arco, balestra e quattro bastoni: brace, brina, tuono, ossa), sei a una mano (spada, ascia, mazza, pugnale, scettro, bacchetta), quattro per la sinistra (scudo, tomo, reliquia, torcia); il pugnale sta anche nella sinistra. Ogni bastone ha le sue quattro abilità.
 - **Elementi:** fuoco brucia, gelo rallenta e al quarto colpo congela, fulmine salta, veleno si somma, ombra ruba vita e indebolisce, luce marchia. Scettri, bacchette, tomi e reliquie hanno sempre un elemento; le altre armi lo hanno se sono magiche.
@@ -51,7 +54,8 @@ Aggiornate alla versione 0.5.1, 31 dicembre 2026.
 - **Personaggi.** `eroi.js`: elenco in `elerik:eroi`, con zaino, forziere, corredo e l'eventuale discesa in pausa. `aspettoDi()` veste il corpo con ciò che si indossa. Il campo `solo` segna quelli che non potranno giocare in rete.
 - **Finestre.** `finestre.js`: zaino, abilità, mercanti, forziere, creazione. Aprendole il gioco da soli si ferma.
 - In paese gira la stessa mischia di sotto, con i fantocci come bersagli.
-- **Un livello** nasce da seme e numero: `livello.js` dà pianta, quote, ostacoli e gruppi; `cripta.js` lo veste. Lo stesso seme dà lo stesso livello, quindi per salvarlo basta il seme più l'elenco di chi è caduto.
+- **Un livello** nasce da seme e numero. `piante.js` descrive le forme delle stanze (parti, scale, quote), `livello.js` le posa, le collega, le arreda e dà ostacoli e gruppi; alla fine cammina tutto il livello e toglie gli arredi che chiudono una porta o un forziere (`sgombra`). `cripta.js` disegna muri, volte e arcate, `arredi.js` gli arredi. Lo stesso seme dà lo stesso livello, quindi per salvarlo basta il seme più l'elenco di chi è caduto. `GEN` in `livello.js` cambia quando un seme vecchio non darebbe più lo stesso livello: chi dormiva riparte dall'inizio del piano.
+- **Aggiungere una forma:** una voce in `FORME` e un caso in `arreda()`. Le costole delle volte scendono agli incroci delle campate: lì serve un muro, una colonna o la spalla di un'arcata. `tools/prove/dungeon.mjs` lo controlla.
 - **Mischia** (`nemici.js`): si avanza con `passo` e si leggono gli eventi in `ev`. `creature.js` li trasforma in gesti e suoni, `gioco.js` in interfaccia. In rete gli stessi eventi arriveranno dal server.
 - **Mappa di luce** (`luce.js`): fino a 1024 punti per lato, con la quota del pavimento nel canale alfa. Un livello intero sta in una sola mappa a 40 centimetri per punto.
 - Chiavi del browser: `elerik:opzioni`, `elerik:eroi`, `elerik:v`. Nessun'altra.
@@ -81,6 +85,7 @@ Browser senza scheda grafica: valgono calcolo e triangoli, non i fotogrammi al s
 - Tasti riassegnabili: la tabella `AZIONI` in `comandi.js` è pronta, manca la finestra.
 
 ## Versioni
+- **0.6.0** Dungeon rifatto: venti forme di stanza con parti di altezza diversa, arcate e volte vere, dislivelli dentro le stanze, quattro zone con pietre e arredi propri, rientranze nei passaggi, stanze nascoste dietro archi murati, circa cinquanta arredi nuovi, lumini rossi al posto delle crepe, mappa con la forma delle stanze. Aria più limpida e buio tinto dalla zona.
 - **0.5.1** Movimenti: inerzia a molla su busto, braccia e armi (`MOLLE` in `rig.js`, più lenta per le armi pesanti), frenata dallo scatto, salto con caduta più decisa, un istante di grazia oltre il bordo, passo verso il bersaglio (`accosta`), chi è colpito si ferma e cede dal lato giusto, scie delle armi nemiche, contraccolpi e rollio della telecamera.
 - **0.5.0** Grafica rifatta. Trenta materie nuove a 1024 punti, dipinte da `tools/trame` (colore, altezza, rilievo, ruvidità, ombra nelle fughe); parallasse su muri e pavimenti; luce che si vede nell'aria, riflessi sul bagnato, ombre proiettate dal fuoco più vicino; fiamme, scie, fulmini, nastri dietro ai proiettili, macchie a terra (`js/luci.js`), onde d'urto che piegano l'immagine; i morti si consumano in brace.
 - **0.4.2** Armi e scudi impugnati bene: ogni arma ha la sua postura a riposo, in guardia e di corsa (`js/porta.js`); la sinistra lascia l'asta passando a un'arma a una mano; gesti d'attesa fatti per chi è armato; creazione del personaggio che sta sempre nello schermo.

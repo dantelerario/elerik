@@ -8,7 +8,7 @@ Serve un computer con tastiera, mouse e accelerazione grafica attiva. Dopo un ag
 
 ## A che punto è
 
-Si gioca da soli, dall'inizio alla fine del primo bioma. Si crea un personaggio, si sceglie la prima arma e si scende dalla chiesa di Malpasso: in fondo alla scala F alza la grata. Sotto ci sono dieci piani di cripte grandi 400 metri per lato, diversi a ogni discesa. In ogni piano un guardiano generato a caso tiene chiusa la scala successiva: la mappa e le crepe luminose nel pavimento dicono da che parte sta.
+Si gioca da soli, dall'inizio alla fine del primo bioma. Si crea un personaggio, si sceglie la prima arma e si scende dalla chiesa di Malpasso: in fondo alla scala F alza la grata. Sotto ci sono dieci piani di cripte grandi 400 metri per lato, diversi a ogni discesa. In ogni piano un guardiano generato a caso tiene chiusa la scala successiva: la mappa e i lumini rossi accanto alle porte dicono da che parte sta.
 
 Non ci sono classi: le abilità vengono da ciò che si impugna e si indossa. Venti famiglie di armi, dagli spadoni ai bastoni magici, dagli archi alle bacchette; oggetti con sei colori e un livello; zaino, mercanti, un forziere personale. Chi cade perde ciò che ha addosso e nello zaino, e riparte dal primo piano. Chi dorme in un rifugio o nel sacco a pelo riprende da lì.
 

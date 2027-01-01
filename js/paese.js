@@ -9,7 +9,7 @@ import { nebbia, raggi } from './nebbia.js';
 import { Corvi, Cane } from './fauna.js';
 import { Actor } from './models.js';
 import { Mondo } from './mondo.js';
-import { cassa, coperchio } from './cripta.js';
+import { cassa, coperchio } from './arredi.js';
 import { rng, hex, hyp, TAU, noise2 } from './util.js';
 const { MAT } = BB;
 

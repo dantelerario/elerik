@@ -1,6 +1,7 @@
 // REGOLE. Chi abita il dungeon: come vede, si muove, colpisce e muore. Solo numeri ed eventi: chi disegna legge M.ev, chi gioca in rete li riceverà dal server.
 import { rng, clamp, damp, angDiff, hyp } from './util.js';
 import { salvo } from './moto.js';
+import { calpestabile } from './livello.js';
 import { Tx } from './lingua.js';
 import { POTERI } from './poteri.js';
 import { lascito, forziere, esperienza, ferma } from './oggetti.js';
@@ -43,7 +44,7 @@ export const vigoria = p => 1 + .15 * (p - 1), furia = p => 1 + .1 * (p - 1);
 // ---------- campo: da ogni punto vicino a chi gioca, da che parte si arriva a lui ----------
 const RC = 44, LC = RC * 2 + 1;
 export class Campo {
-  constructor(L, O) { const n = this.n = L.n * L.t, B = this.B = new Uint8Array(n * n), h = this.h = n / 2; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) B[j * n + i] = L.muro(i + .5 - h, j + .5 - h) ? 0 : 1; for (const o of O.L) { if (o.muro || o.grata || o.y1 - L.quota(o.x, o.z) < .55) continue; const R = (o.t === 1 ? o.r : Math.hypot(o.hx, o.hz)) + 1; for (let j = Math.floor(o.z - R + h); j <= o.z + R + h; j++) for (let i = Math.floor(o.x - R + h); i <= o.x + R + h; i++) { const x = i + .5 - h - o.x, z = j + .5 - h - o.z; if (o.t === 1 ? Math.hypot(x, z) < o.r + .42 : Math.abs(x * o.c - z * o.s) < o.hx + .42 && Math.abs(x * o.s + z * o.c) < o.hz + .42) B[j * n + i] = 0; } } }
+  constructor(L, O) { const n = this.n = L.n * L.t; this.h = n / 2; this.B = calpestabile(L, O.L); }
   libero(x, z) { const i = Math.floor(x + this.h), j = Math.floor(z + this.h); return i >= 0 && j >= 0 && i < this.n && j < this.n && this.B[j * this.n + i] === 1; }
   // allaga dal bersaglio: distanza in passi per ogni casella entro 44 metri
   allaga(x, z) { const { n, B, h } = this, D = this.D ||= new Uint16Array(LC * LC), Q = this.Q ||= new Int32Array(LC * LC); D.fill(65535); const ci = this.ci = Math.floor(x + h), cj = this.cj = Math.floor(z + h); let a = 0, b = 0; D[RC * LC + RC] = 0; Q[b++] = RC * LC + RC; while (a < b) { const q = Q[a++], u = q % LC, v = (q / LC) | 0, d = D[q] + 1; for (const [p, s] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const U = u + p, V = v + s; if (U < 0 || V < 0 || U >= LC || V >= LC) continue; const k = V * LC + U; if (D[k] !== 65535) continue; const i = ci + U - RC, j = cj + V - RC; if (i < 0 || j < 0 || i >= n || j >= n || !B[j * n + i]) continue; D[k] = d; Q[b++] = k; } } this.pronto = true; }

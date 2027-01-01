@@ -1,19 +1,25 @@
 // La mappa del livello: si disegna ciò che si è visto, più le porte ancora da aprire e la direzione del guardiano. Piccola nell'angolo, grande a richiesta.
 import { T, N, LATO } from './livello.js';
-const S = 6, OSSO = '#ddd8c8', FONDO = '#5d5a50', PASSO = '#48463f', ZOLFO = '#c4cc58', BRACE = '#ff6a40';
+const S = 6, OSSO = '#ddd8c8', FONDO = '#5d5a50', PASSO = '#48463f', BORDO = '#a09c90', ZOLFO = '#c4cc58', BRACE = '#ff6a40';
 export class Mappa {
   constructor(cv) { this.cv = cv; this.x = cv.getContext('2d'); this.grande = false; }
   // visto: ciò che era già stato esplorato, se si riprende una discesa
   entra(L, visto = []) { this.L = L; if (!L) return; this.v = new Set(visto); const c = this.base = document.createElement('canvas'); c.width = c.height = N * S; this.b = c.getContext('2d'); for (const k of this.v) this.segna(k); this.t = 0; this.porte = []; this.conta(); }
-  segna(k) { const L = this.L, b = this.b; if (k < 1000) { const R = L.stanze[k]; b.fillStyle = R.k === 'rifugio' ? '#8a6a3c' : R.k === 'trono' ? '#6d3a2c' : FONDO; if (R.k === 'rotonda') { b.beginPath(); b.arc((R.i + R.w / 2) * S, (R.j + R.d / 2) * S, R.w / 2 * S, 0, 7); b.fill(); } else b.fillRect(R.i * S, R.j * S, R.w * S, R.d * S); b.strokeStyle = '#a09c90'; b.lineWidth = 1; if (R.k !== 'rotonda') b.strokeRect(R.i * S + .5, R.j * S + .5, R.w * S - 1, R.d * S - 1); } else { const q = k - 1000; b.fillStyle = PASSO; b.fillRect((q % N) * S, ((q / N) | 0) * S, S, S); } }
+  // una stanza si disegna per caselle, così si vede la sua forma; i palchi sono più chiari, le fosse più scure, le scale rigate
+  segna(k) {
+    const L = this.L, b = this.b; if (k >= 1000) { const q = k - 1000; b.fillStyle = PASSO; b.fillRect((q % N) * S, ((q / N) | 0) * S, S, S); return; }
+    const R = L.stanze[k]; if (R.k === 'rotonda') { b.fillStyle = FONDO; b.beginPath(); b.arc((R.i + R.w / 2) * S, (R.j + R.d / 2) * S, R.w / 2 * S, 0, 7); b.fill(); b.strokeStyle = BORDO; b.lineWidth = 1; b.stroke(); return; }
+    const mia = (i, j) => L.C.get(L.q(i, j))?.R === R; for (let j = R.j; j < R.j + R.d; j++) for (let i = R.i; i < R.i + R.w; i++) { const c = L.C.get(L.q(i, j)); if (c?.R !== R) continue; const y = (c.y0 + c.y1) / 2 - R.y; b.fillStyle = R.k === 'rifugio' ? '#8a6a3c' : R.k === 'trono' ? (y > .1 ? '#7f4836' : '#6d3a2c') : R.segreta ? '#6a5578' : y > .1 ? '#726e61' : y < -.1 ? '#45433c' : FONDO; b.fillRect(i * S, j * S, S, S); if (c.y0 !== c.y1) { b.fillStyle = '#8a8676'; for (let q = 0; q < S; q += 2) if (c.dx) b.fillRect(i * S + q, j * S, 1, S); else b.fillRect(i * S, j * S + q, S, 1); } }
+    b.fillStyle = BORDO; for (let j = R.j; j < R.j + R.d; j++) for (let i = R.i; i < R.i + R.w; i++) { if (!mia(i, j)) continue; if (!mia(i, j - 1)) b.fillRect(i * S, j * S, S, 1); if (!mia(i, j + 1)) b.fillRect(i * S, j * S + S - 1, S, 1); if (!mia(i - 1, j)) b.fillRect(i * S, j * S, 1, S); if (!mia(i + 1, j)) b.fillRect(i * S + S - 1, j * S, 1, S); }
+  }
   scopri(k) { if (this.v.has(k)) return; this.v.add(k); this.segna(k); this.nuovo = 1; }
   vedi(x, z) {
-    const L = this.L, i = L.i(x), j = L.i(z); for (let b = -3; b < 4; b++) for (let a = -3; a < 4; a++) { const u = i + a, v = j + b; if (u < 1 || v < 1 || u >= N - 1 || v >= N - 1) continue; const c = L.casella(u, v); if (!c) continue; if (c.R) { if (Math.abs(a) > 1 || Math.abs(b) > 1) continue; this.scopri(c.R.n); } else this.scopri(1000 + L.q(u, v)); }
+    const L = this.L, i = L.i(x), j = L.i(z); for (let b = -3; b < 4; b++) for (let a = -3; a < 4; a++) { const u = i + a, v = j + b; if (u < 1 || v < 1 || u >= N - 1 || v >= N - 1) continue; const c = L.casella(u, v); if (!c) continue; if (c.R) { if (Math.abs(a) > 1 || Math.abs(b) > 1 || c.R.segreta && !c.R.vic[0].p.aperto) continue; this.scopri(c.R.n); } else if (!c.p.segreto || c.p.aperto) this.scopri(1000 + L.q(u, v)); }
     if (this.nuovo) this.conta();
   }
   // entrando in una stanza se ne vedono tutte le porte; quelle da cui non si è ancora passati restano segnate
   conta() {
-    this.nuovo = 0; const L = this.L, P = this.porte = []; for (const R of L.stanze) { if (!this.v.has(R.n)) continue; for (const { R: Q, p } of R.vic) { const c = L.daQui(p, R); for (const [i, j] of c.slice(0, 2)) { const k = 1000 + L.q(i, j); if (!this.v.has(k)) { this.v.add(k); this.segna(k); } } if (this.v.has(Q.n)) continue; let n = 0; while (n < c.length - 1 && this.v.has(1000 + L.q(...c[n + 1]))) n++; P.push([L.x(c[n][0]), L.x(c[n][1])]); } } this.nuovo = 0;
+    this.nuovo = 0; const L = this.L, P = this.porte = []; for (const R of L.stanze) { if (!this.v.has(R.n)) continue; for (const { R: Q, p } of R.vic) { if (p.segreto && !p.aperto) continue; const c = L.daQui(p, R); for (const [i, j] of c.slice(0, 2)) { const k = 1000 + L.q(i, j); if (!this.v.has(k)) { this.v.add(k); this.segna(k); } } if (this.v.has(Q.n)) continue; let n = 0; while (n < c.length - 1 && this.v.has(1000 + L.q(...c[n + 1]))) n++; P.push([L.x(c[n][0]), L.x(c[n][1])]); } } this.nuovo = 0;
   }
   // chi: { x, z }, yaw: dove guarda; M: la mischia, per segnare chi è sveglio vicino
   update(dt, x, z, yaw, M) {

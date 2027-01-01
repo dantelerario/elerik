@@ -12,7 +12,7 @@ import { Hud } from './hud.js';
 import { Suoni } from './suoni.js';
 import { paese } from './paese.js';
 import { cripta } from './cripta.js';
-import { Livello } from './livello.js';
+import { Livello, GEN } from './livello.js';
 import { Mischia } from './nemici.js';
 import { Creature } from './creature.js';
 import { Segni } from './segni.js';
@@ -28,6 +28,7 @@ import * as partita from './partita.js';
 import { PASSO } from './moto.js';
 import { clamp, damp, hyp, angDiff } from './util.js';
 import { Tx } from './lingua.js';
+const DX = [0, 1, 0, -1], DZ = [-1, 0, 1, 0]; // lati delle caselle, come in livello.js
 
 const CHIAVE = 'elerik:opzioni';
 // in paese ci si allena sui fantocci con le stesse regole di sotto
@@ -114,18 +115,25 @@ export class Gioco {
   // ---------- la discesa ----------
   // d: una discesa (partita.js); si costruisce il suo livello e ci si entra
   async scendi(d) {
-    if (this.viaggio) return; this.viaggio = true; const H = this.hud, ripresa = !!d.dove; H.velo(1); this.snd.suona('scala'); this.snd.musica(null); await new Promise(r => setTimeout(r, 450)); H.scendendo(d.piano); H.velo(0); const s = this.io.s, prima = this.mondo;
+    // se le regole che generano i livelli sono cambiate, il rifugio di prima non c'è più: si riparte dall'inizio dello stesso piano
+    if (this.viaggio) return; this.viaggio = true; const mutato = d.gen !== GEN && !!d.dove; if (mutato) Object.assign(d, { dove: null, morti: [], visto: [] }); d.gen = GEN; const H = this.hud, ripresa = !!d.dove; H.velo(1); this.snd.suona('scala'); this.snd.musica(null); await new Promise(r => setTimeout(r, 450)); H.scendendo(d.piano); H.velo(0); const s = this.io.s, prima = this.mondo;
     try {
       const avanza = (t, k) => { H.carico(t && Tx(t), k); return new Promise(r => setTimeout(r, 16)); }; await avanza('Si scava', .05); const L = new Livello(d.seme, d.piano), W = await cripta(L, avanza); W.scena = this.nuovaScena(W); const M = new Mischia(L, W.O, d.piano, { morti: d.morti }); await this.creature.prepara(M, k => H.carico(Tx('Qualcosa si muove, là sotto'), .82 + .16 * k));
-      this.disc = d; this.abita(W); if (prima !== this.casa) this.libera(prima); this.mischia = M; if (M.cadutoCapo) this.apri(true);
+      this.disc = d; this.abita(W); if (prima !== this.casa) this.libera(prima); this.mischia = M; if (M.cadutoCapo) this.apri(true); for (const f of W.finti) if (d.morti.includes('s' + f.n)) this.sfonda(f, true);
       const p = d.dove || L.nascita, o = this.io, v = s.vita, f = d.vita; o.metti(p.x, W.O.suolo(p.x, p.z, L.quota(p.x, p.z) + .5), p.z, p.yaw); this.rivesti(); o.s.vita = Math.round(f != null ? f * o.s.vitaMax : d.piano > 1 ? v : o.s.vitaMax); M.entra(o.s); this.eroe.fondo = Math.max(this.eroe.fondo, d.piano); this.eroe.disc = null; M.forzieri.forEach((q, i) => { if (q.aperto) { const c = W.coperchi[i]; c.rotation.order = 'YXZ'; c.rotation.x = -1.7; } }); d.dove = null; d.vita = null;
       const c = this.cose(L); W.cose = c; Object.assign(this.tele, { yaw: p.yaw, pitch: .12, f: null, D: this.tele.distV }); this.stato = 'gioco'; this.resto = 0; this.pausa = false; this.registra(1);
-      H.gioco(); H.velo(1); H.fineCarico(); setTimeout(() => H.velo(0), 60); this.snd.suona('sotto', { v: .8, dopo: .3 }); this.snd.musica('cripte'); H.luogo(Tx`Piano ${d.piano}`, ripresa ? Tx('Il fuoco è ancora acceso') : W.Z.n); if (d.piano === 1 && !ripresa) this.dopo(() => H.dice('', Tx('Il pavimento è crepato, e da sotto sale luce. Le crepe corrono verso il guardiano: è lui che tiene chiusa la scala.'), 1), 6);
+      H.gioco(); H.velo(1); H.fineCarico(); setTimeout(() => H.velo(0), 60); this.snd.suona('sotto', { v: .8, dopo: .3 }); this.snd.musica('cripte'); H.luogo(Tx`Piano ${d.piano}`, ripresa ? Tx('Il fuoco è ancora acceso') : W.Z.n); if (mutato) this.dopo(() => H.dice('', Tx('Mentre dormivi il sottosuolo si è mosso: le stanze non sono più quelle. Riparti dall’inizio di questo piano.'), 1), 4); else if (d.piano === 1 && !ripresa) this.dopo(() => H.dice('', Tx('Qualcuno è sceso prima di te e ha lasciato dei lumini rossi accanto alle porte giuste. Portano dal guardiano: è lui che tiene chiusa la scala.'), 1), 6);
     } catch (e) { console.error(e); H.fineCarico(); this.inPaese(); throw e; } finally { this.viaggio = false; }
   }
-  cose(L) { const [a, b] = L.salita.c[2], o = [{ k: 'risalita', x: L.x(a), y: L.quota(L.x(a), L.x(b)), z: L.x(b), r: 3.2 }]; for (const R of L.rifugi || []) o.push({ k: 'rifugio', x: R.x, y: R.y, z: R.z, r: 3.4 }); { const [i, j] = L.discesa.c[0]; o.push({ k: 'grataGiu', x: L.grata.x, y: L.stanze[1].y, z: L.grata.z, r: 3.4 }); void i; void j; } return o; }
+  cose(L) { const [a, b] = L.salita.c[2], o = [{ k: 'risalita', x: L.x(a), y: L.quota(L.x(a), L.x(b)), z: L.x(b), r: 3.2 }]; for (const R of L.rifugi || []) o.push({ k: 'rifugio', x: R.x, y: R.y, z: R.z, r: 3.4 }); { const [i, j] = L.discesa.c[0]; o.push({ k: 'grataGiu', x: L.grata.x, y: L.quota(L.x(i), L.x(j)), z: L.grata.z, r: 3.4 }); } for (const f of this.mondo.finti || []) if (!f.su) o.push({ k: 'murato', f, x: f.x - DX[f.l] * .6, y: f.y, z: f.z - DZ[f.l] * .6, r: 2.6 }); return o; }
   // la grata della discesa sale quando il guardiano è caduto
   apri(subito) { const g = this.mondo.grata; if (!g || g.su) return; g.su = subito ? 1 : .001; this.mondo.O.togli(g.o); if (!subito) this.snd.suona('grata', { x: g.o.x, y: g.y + 2, z: g.o.z, v: 1.1, rif: 16 }); }
+  // un arco murato crolla: dietro c'è una stanza che la mappa non mostrava
+  sfonda(f, subito) {
+    if (f.su) return; f.su = 1; f.m.visible = false; f.p.aperto = 1; this.mondo.O.togli(f.o); this.mappa.conta(); if (subito) return; this.disc.morti.push('s' + f.n); const s = this.snd, q = { x: f.x, y: f.y + 1.5, z: f.z, rif: 14 }, dx = DX[f.l], dz = DZ[f.l]; s.suona('schianto', { ...q, v: 1, r: .8 }); s.suona('grata', { ...q, v: .5, r: .7 }); this.tele.scossa = .7; this.env.pulse({ x: f.x, y: f.y + 1.6, z: f.z }, 0xffb060, 5, .6);
+    for (let i = 0; i < 120; i++) { const a = (Math.random() - .5) * 3, y = Math.random() * 3.6, v = Math.random(); this.fx.p(f.x + dz * a, f.y + y, f.z + dx * a, (v - .7) * dx * 3 + (Math.random() - .5), Math.random() * 1.6 - .4, (v - .7) * dz * 3 + (Math.random() - .5), i % 3 ? 0x4a4640 : 0x6a6256, .3 + Math.random() * .5, .9 + Math.random() * 1.2, 1, i % 3 ? 0 : 7, 1.6); }
+    this.eff.macerie?.(f.x, f.y, f.z, dx, dz); this.cosa = null; this.mondo.cose = this.mondo.cose.filter(c => c.f !== f); this.hud.avviso(Tx('Una stanza nascosta'));
+  }
   salvaQui() { const d = this.disc, s = this.io.s, h = this.eroe; h.disc = { ...d, morti: this.caduti(), visto: [...this.mappa.v], vita: s.vita / s.vitaMax, dove: { x: s.x, z: s.z, yaw: this.tele.yaw } }; this.snd.suona('cura', { v: .8 }); if (!eroi.scrivi(this.libro)) return this.hud.dice('', Tx('Il browser non permette di salvare. Se esci, la discesa si perde.'), 1); this.disc = null; this.hud.velo(1); this.stato = 'attesa'; setTimeout(() => { this.com.libera(); this.titolo(); this.hud.velo(0); }, 450); }
   caduti() { return [...new Set(this.disc.morti)]; }
 
@@ -195,7 +203,7 @@ export class Gioco {
   urta(f, s, m, el = 'fis') { if (this.urtoT === this.tempo && f === this.urtoF) return; this.urtoT = this.tempo; this.urtoF = f; const dx = f.x - s.x, dz = f.z - s.z, l = Math.hypot(dx, dz) || 1, k = m.gesto === 'slash' ? .5 : m.gesto === 'slash2' ? -.5 : 0; f.dx = dx / l + dz / l * k; f.dz = dz / l - dx / l * k; f.v += m.forte ? 5.2 : 3.4; const p = { x: f.x - dx / l * .3, y: f.y + 1.15, z: f.z - dz / l * .3 }; this.fx.impatto(p, el, dx, dz, m.forte); this.snd.suona('hit', { v: m.forte ? 1 : .8, r: m.forte ? .8 : 1 }); this.snd.suona('scopa', { v: .9, r: 1.5 }); for (let i = 0; i < (m.forte ? 14 : 8); i++) this.fx.p(p.x, p.y, p.z, f.dx * 2 + (Math.random() - .5) * 4, 1 + Math.random() * 2.4, f.dz * 2 + (Math.random() - .5) * 4, 0x8a7040, .07 + Math.random() * .06, .7, 3, -9, 1); }
   // ciò che si può usare qui vicino
   vicino() { const s = this.io.s; let b = null, bd = 9; if (s.morto) { b = null; } else for (const q of this.mondo.cose) if (q.k !== 'fantoccio' && !(q.k === 'grataGiu' && this.mondo.grata?.su) && !(q.k === 'grata' && this.mondo.grata?.su)) { const d = hyp(q.x, q.z, s.x, s.z); if (d < q.r && Math.abs(q.y - s.y) < 2.2 && d < bd) { b = q; bd = d; } } if (!s.morto) { const T = this.terra ||= { k: 'terra' }; this.raccogli(0); if (this.mischia.bottino.some(q => !q.oro && q.t > .35 && hyp(q.x, q.z, s.x, s.z) < 4.2 && Math.abs(q.y - s.y) < 2.4)) b = T; else if (!b) for (const f of this.mischia.forzieri || []) if (!f.aperto && hyp(f.x, f.z, s.x, s.z) < 2.1 && Math.abs(f.y - s.y) < 2) b = f.cosa ||= { k: 'forziere', f }; }
-    if (b !== this.cosa) { this.cosa = b; this.hud.invito(b && (b.k === 'persona' ? b.p.vende ? Tx`Compra e vendi ${b.p.da}` : Tx`Parla con ${b.p.n[0].toLowerCase() + b.p.n.slice(1)}` : { grata: Tx('Alza la grata'), rifugio: Tx('Dormi: salva ed esci'), risalita: Tx('Torna a Malpasso'), grataGiu: Tx('Guarda oltre la grata'), terra: Tx('Raccogli'), forziere: Tx('Apri il forziere'), banco: Tx('Apri il tuo forziere') }[b.k])); } }
+    if (b !== this.cosa) { this.cosa = b; this.hud.invito(b && (b.k === 'persona' ? b.p.vende ? Tx`Compra e vendi ${b.p.da}` : Tx`Parla con ${b.p.n[0].toLowerCase() + b.p.n.slice(1)}` : { grata: Tx('Alza la grata'), rifugio: Tx('Dormi: salva ed esci'), risalita: Tx('Torna a Malpasso'), grataGiu: Tx('Guarda oltre la grata'), murato: Tx('Sfonda l’arco murato'), terra: Tx('Raccogli'), forziere: Tx('Apri il forziere'), banco: Tx('Apri il tuo forziere') }[b.k])); } }
   // raccoglie: le monete da sole, il resto con F
   raccogli(tutto) {
     const h = this.eroe, s = this.io.s, H = this.hud; return this.mischia.raccoglie(s, tutto ? 4.2 : 2.4, b => { if (b.oro) { h.oro += b.oro; this.snd.suona('monete', { v: .5 }); H.preso(Tx`${b.oro} monete`, '#e8c860'); this.sporco = 1; return true; } const n = nomeDi(b.og), c = COLORI[b.og.q].c, k = b.og.n || 1; if (!eroi.aggiungi(h, b.og)) { if (!(this.pienoT > this.tempo)) { this.pienoT = this.tempo + 1.5; H.avviso(Tx('Lo zaino è pieno')); this.snd.suona('no'); } return false; } this.snd.suona('equip', { v: .6 }); H.preso(k > 1 ? `${n} ×${k}` : n, c); this.sporco = 1; return true; }, tutto ? null : b => b.oro);
@@ -205,6 +213,7 @@ export class Gioco {
     if (q.k === 'persona') { const L = q.p.dice; q.i = ((q.i ?? -1) + 1) % L.length; this.hud.dice(q.p.n, L[q.i]); this.snd.suona('pagina', { v: .8 }); }
     else if (q.k === 'grata') { this.apri(); this.tele.scossa = .25; this.hud.dice('', Tx('La grata sale. Dietro, la scala continua. Quando sei pronto, scendi.'), 1); }
     else if (q.k === 'grataGiu') this.hud.dice('', Tx('Oltre le sbarre la scala scende ancora. Finché il guardiano di questo livello è in piedi, non si apre.'));
+    else if (q.k === 'murato') { this.io.a.rig.play('raccogli', .4); this.sfonda(q.f); }
     else if (q.k === 'risalita') { if (!q.certo || q.certo < this.tempo) { q.certo = this.tempo + 6; this.hud.dice('', Tx('Se torni su, la prossima volta riparti dal primo piano, e sarà diverso. Premi ancora F per risalire.')); } else { this.hud.velo(1); setTimeout(() => this.inPaese('scala'), 450); } }
     else if (q.k === 'rifugio') { if (this.mischia.vivi?.some(u => !u.morto && u.stato === 'caccia' && hyp(u.x, u.z, q.x, q.z) < 14)) return this.hud.dice('', Tx('C’è qualcuno troppo vicino per dormire.')); if (!q.certo || q.certo < this.tempo) { q.certo = this.tempo + 6; this.hud.dice('', Tx('Il giaciglio è asciutto. Premi ancora F per dormire: la discesa si salva qui e il gioco torna alla schermata iniziale.')); } else this.salvaQui(); }
   }
