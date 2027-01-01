@@ -3,7 +3,7 @@ import * as BB from './build.js';
 import { V, rng, hex, lerp, clamp, TAU, noise2 } from './util.js';
 const { MAT } = BB, { sin, cos, PI, abs, hypot, round, max, min } = Math;
 const dm = (n, c, l, r = .9, m = 0, e = 0) => MAT[n] = { c: hex(c), l, r, m, e };
-dm('sasso', 0x75706a, 7); dm('sassoS', 0x504d4c, 7); dm('concioS', 0x5e5b58, 18); dm('intonaco', 0x8c7f68, 10); dm('intonacoS', 0x62594b, 10); dm('trave', 0x35271c, 19); dm('traveS', 0x231a14, 19); dm('scandola', 0x4c4038, 19); dm('lastra', 0x434852, 18); dm('muschio', 0x434c28, 12); dm('bruciato', 0x141112, 11); dm('ruggine', 0x54382a, 4, .8, .4); dm('vetro', 0xffa040, 0, .4, 0, .8); dm('vetroS', 0xb86a24, 0, .4, 0, .5); dm('tela', 0x6a6250, 1, .95); dm('telaR', 0x5a2c24, 1, .95); dm('terra', 0x3a3028, 13); dm('osso', 0xa89f88, 18); dm('cera', 0xc8bc98, 0, .7);
+dm('sasso', 0x75706a, 7); dm('sassoS', 0x504d4c, 7); dm('concioS', 0x5e5b58, 25); dm('intonaco', 0x8c7f68, 10); dm('intonacoS', 0x62594b, 10); dm('trave', 0x35271c, 19); dm('traveS', 0x231a14, 19); dm('scandola', 0x4c4038, 19); dm('lastra', 0x434852, 33); dm('muschio', 0x434c28, 12); dm('bruciato', 0x141112, 11); dm('ruggine', 0x54382a, 4, .8, .4); dm('vetro', 0xffa040, 0, .4, 0, .8); dm('vetroS', 0xb86a24, 0, .4, 0, .5); dm('tela', 0x6a6250, 1, .95); dm('telaR', 0x5a2c24, 1, .95); dm('terra', 0x3a3028, 13); dm('osso', 0xa89f88, 18); dm('cera', 0xc8bc98, 0, .7);
 export const lume = (c, e = 1) => ({ c: hex(c), l: 0, r: .5, m: 0, e });
 // una faccia che guarda sempre dalla parte di o, qualunque sia l'ordine dei punti
 export const verso = (g, p, m, sh, o) => { const n = V.cross(V.sub(p[1], p[0]), V.sub(p[2], p[0])); if (V.dot(n, o) < 0) { p = p.slice().reverse(); if (Array.isArray(sh)) sh = sh.slice().reverse(); } g.poly(p, m, sh); };

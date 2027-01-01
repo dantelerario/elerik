@@ -39,14 +39,15 @@ export class Terrain {
     const m = new THREE.MeshStandardMaterial({ roughness: .95 }); patch(m, s => { Object.assign(s.uniforms, un);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-precision highp sampler2DArray; uniform sampler2DArray uTexC,uTexN; uniform sampler2D tS; uniform float uSz,uWat; uniform int uLay[5]; uniform vec3 uC[7]; uniform vec3 uRim; uniform float uWet,uTime,uRain; varying vec3 vW; vec3 dN; float dR,dA; float gPud; ${NOISE_GLSL}
-vec4 gXZ,gZY,gXY; void lay(int L,vec2 u,vec4 g,out vec4 c,out vec4 n){ float l=float(uLay[L]); vec4 a=textureGrad(uTexC,vec3(u,l),g.xy,g.zw); c=vec4(a.rgb*2.*uC[L],a.a); n=textureGrad(uTexN,vec3(u,l),g.xy,g.zw); n.xy=n.xy*2.-1.; }
+precision highp sampler2DArray; uniform sampler2DArray uTexC,uTexN,uTexD; uniform float uDet; uniform sampler2D tS; uniform float uSz,uWat; uniform int uLay[5]; uniform vec3 uC[7]; uniform vec3 uRim; uniform float uWet,uTime,uRain; varying vec3 vW; vec3 dN; float dR,dA; float gPud; ${NOISE_GLSL}
+vec4 gXZ,gZY,gXY; void lay(int L,vec2 u,vec4 g,out vec4 c,out vec4 n){ float l=float(uLay[L]); vec4 a=textureGrad(uTexC,vec3(u,l),g.xy,g.zw); vec3 k=a.rgb*2.; c=vec4((k*k*.35+k*.65)*uC[L],a.a); n=textureGrad(uTexN,vec3(u,l),g.xy,g.zw); n.xy=n.xy*2.-1.; }
 void mixL(inout vec4 c,inout vec4 n,vec4 c2,vec4 n2,float w){ float h=clamp((w*1.7-.35+(c2.a-c.a)*1.1-.1)*4.5,0.,1.); h=mix(h,w,.12)*step(.004,w); c=mix(c,c2,h); n=mix(n,n2,h); }`)
         .replace('#include <color_fragment>', `{ vec3 gn=normalize(vNormal); vec3 wn=normalize(inverseTransformDirection(gn,viewMatrix)); vec4 sp=texture2D(tS,vW.xz/uSz+.5+.5/513.); float D=length(vViewPosition); float mac=fbm(vW.xz*.021),mc2=vn(vW.xz*.11);
  vec2 p=vW.xz; vec4 c,c2; vec4 n,n2; { vec3 dx=dFdx(vW),dy=dFdy(vW); gXZ=vec4(dx.xz,dy.xz); gZY=vec4(dx.zy,dy.zy); gXY=vec4(dx.xy,dy.xy); } lay(0,p*.31,gXZ*.31,c,n); { vec4 q; vec4 r; lay(0,p.yx*.083+3.7,gXZ.yxwz*.083,q,r); r.xy=r.yx; float f=smoothstep(8.,50.,D)*.6+.18; c=mix(c,q,f); n=mix(n,r,f); } c.rgb*=mix(vec3(.62),vec3(1.32),mac)*mix(.86,1.12,mc2); c.rgb=mix(c.rgb,c.rgb*uC[5]*2.,smoothstep(.45,.7,mac));
  if(sp.g>.01){ lay(1,p*.27,gXZ*.27,c2,n2); mixL(c,n,c2,n2,sp.g*.9); }
  if(sp.b>.01){ lay(4,p*.17,gXZ*.17,c2,n2); mixL(c,n,c2,n2,sp.b*smoothstep(.62,.8,wn.y+ (mc2-.5)*.1)); }
- if(sp.r>.01){ lay(3,p*.46,gXZ*.46,c2,n2); mixL(c,n,c2,n2,sp.r); }
+ if(sp.r>.01){ lay(3,p*.46,gXZ*.46,c2,n2); if(uDet>.5){ float mk=(textureLod(uTexD,vec3(p*.07,9.),1.).g-.5)*4.6; if(mk>-.45){ vec4 q,r; lay(3,vec2(-p.y,p.x)*.43+.37,vec4(-gXZ.y,gXZ.x,-gXZ.w,gXZ.z)*.43,q,r); r.xy=vec2(r.y,-r.x); float k=smoothstep(.3,.7,.5+mk*1.1+(q.a-c2.a)*1.3); c2=mix(c2,q,k); n2=mix(n2,r,k); } } mixL(c,n,c2,n2,sp.r); }
+ { float gk=uDet*smoothstep(10.,2.,D); if(gk>.01){ vec4 g=textureGrad(uTexD,vec3(p*1.9,sp.r>.5?0.:7.),gXZ.xy*1.9,gXZ.zw*1.9); n.xy+=(g.xy*2.-1.)*.5*gk; c.rgb*=1.+(g.z*2.-1.)*.55*gk; } }
  float sl=smoothstep(.86,.70,wn.y+(mc2-.5)*.09); if(sl>.001){ vec3 w=pow(abs(wn),vec3(4.)); w/=w.x+w.y+w.z; vec4 a,b; vec4 na,nb; lay(2,vW.zy*.105,gZY*.105,a,na); lay(2,vW.xy*.105,gXY*.105,b,nb); vec4 rc=(a*w.x+b*w.z)/(w.x+w.z+.001); vec4 rn=(na*w.x+nb*w.z)/(w.x+w.z+.001); rc.rgb*=mix(.75,1.2,fbm(vec2(vW.x+vW.z,vW.y*2.)*.05)); float top=sp.b*smoothstep(.5,.85,wn.y); rc.rgb=mix(rc.rgb,uC[4],top*.7); mixL(c,n,rc,rn,sl); }
  float wet=smoothstep(1.1,-.1,vW.y-uWat); c.rgb*=mix(1.,.45,wet); dR=mix(n.z,.35,wet*.7); c.rgb*=mix(.32,1.,sp.a);
  float nf=1.-smoothstep(30.,120.,D); dN=normalize(wn+vec3(n.x,0.,n.y)*1.1*nf); dA=mix(1.,n.w,nf);

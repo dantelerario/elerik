@@ -1,6 +1,6 @@
 # Note di progetto
 
-Aggiornate alla versione 0.8.0, 1 gennaio 2027.
+Aggiornate alla versione 0.9.0, 1 gennaio 2027.
 
 ## Scelte di Dante
 - **Multigiocatore:** un server Node, fino a 20 persone. Il gioco da soli gira tutto nel browser, e i suoi personaggi si usano solo da soli.
@@ -78,6 +78,10 @@ Aggiornate alla versione 0.8.0, 1 gennaio 2027.
 - **Aggiungere una forma:** una voce in `FORME` e un caso in `arreda()`. Le costole delle volte scendono agli incroci delle campate: lì serve un muro, una colonna o la spalla di un'arcata. `tools/prove/dungeon.mjs` lo controlla.
 - **Mischia** (`nemici.js`): si avanza con `passo` e si leggono gli eventi in `ev`. `creature.js` li trasforma in gesti e suoni, `gioco.js` in interfaccia. In rete gli stessi eventi arriveranno dal server.
 - **Mappa di luce** (`luce.js`): fino a 1024 punti per lato, con la quota del pavimento nel canale alfa. Un livello intero sta in una sola mappa a 40 centimetri per punto.
+- **Materie** (`tools/trame`, `js/gfx.js`): `fonti.py` scarica le 39 scansioni (elenco e autori nel README), `materie.py` le riduce a grigi neutri con altezza, rilievo, ruvidità e ombra, `fai.py` le scrive nei fogli di `tex/`: 35 strati da 1024 punti (i primi trenta hanno il significato di prima; 30 intonaco scrostato, 31 pietrame a secco, 32 conci consumati, 33 lastra, 34 pellaccia) e dieci grane da 512. Il colore viene sempre dai vertici. Per rifare tutto: `python3 tools/trame/fonti.py` una volta, poi `python3 tools/trame/fai.py`.
+- **Tabella `STRATI` in `gfx.js`**, una riga per materia: ripetizioni al metro, rilievo, profondità della parallasse, sfalsamento dei corsi, materia con cui si mescola a chiazze, grana da vicino e sua forza. Contro la ripetizione: ogni corso di pietre è spostato a caso, una seconda copia della trama si mescola secondo l'altezza, e sopra passano macchie larghe, colature, sporco e muschio alla base dei muri.
+- **Usura dei personaggi** (`USURA` in `models.js`): lo scultore (`sdf.js`) scrive in ogni vertice quanto è sporgente o incavato; da lì vengono spigoli consumati, unto negli incavi, ruggine, lividi. Pieghe, cuciture, fango agli orli, rossori e lentiggini sono calcolati sul corpo fermo, quindi non scivolano quando si muove. A qualità Bassa grana e usura sono spente.
+- **Foto di confronto** (`tools/banco/foto.sh`): circa sessanta inquadrature con lo stesso seme, la stessa ora e la stessa posa. Si scattano prima e dopo una modifica. Le luci vicine dipendono anche dall'ordine degli scatti: si confrontano solo serie fatte nello stesso ordine.
 - Chiavi del browser: `elerik:opzioni`, `elerik:eroi`, `elerik:v`. Nessun'altra.
 
 ## Che cosa è cambiato rispetto al motore
@@ -87,25 +91,38 @@ Aggiornate alla versione 0.8.0, 1 gennaio 2027.
 - `volto.js`: sopracciglia meno aggrottate per gli umani.
 
 ## Misure
-Browser senza scheda grafica: valgono calcolo e triangoli, non i fotogrammi al secondo.
+Browser senza scheda grafica: valgono calcolo, triangoli e confronti fra versioni, non i fotogrammi al secondo.
 - Regole, pose ed effetti in combattimento nel dungeon: 0,6 ms per fotogramma.
-- Dungeon: circa 400 mila triangoli e 54 chiamate in una stanza. Costruire un piano richiede da tre a quattro secondi nel browser di prova.
-- Paese: fino a 1,4 milioni di triangoli e circa 510 chiamate di disegno.
+- Dalla 0.8.0 alla 0.9.0, stesse inquadrature, millisecondi per fotogramma disegnato dal processore:
+
+| | Triangoli | Chiamate | Bassa | Media | Alta | Massima |
+| --- | --- | --- | --- | --- | --- | --- |
+| Paese, prima | 1,97 milioni | 538 | 1111 | 4972 | 5404 | 5726 |
+| Paese, dopo | 1,90 milioni | 541 | 1131 | 5542 | 5931 | 6619 |
+| Cripta, prima | 629 mila | 48 | 1046 | 2457 | 2663 | 3051 |
+| Cripta, dopo | 629 mila | 48 | 1094 | 2800 | 2980 | 3073 |
+
+- Triangoli e chiamate sono quelli di Alta; in paese cambiano un poco da soli, secondo chi è in scena. A Bassa il costo sale del 2-5%, a Media e Alta del 10-14%.
+- Memoria delle trame a 1024 punti (Alta e Massima): da 325 a 391 MB. A Bassa e Media si caricano a 512 punti. Peso di `tex/`: da 20 a 27 MB.
+- Costruire un piano richiede da tre a quattro secondi nel browser di prova.
 - Bilanciamento, con un combattente automatico che schiva un colpo su tre e beve due pozioni: un gruppo di cinque nemici si vince nel 92-98% dei casi perdendo un terzo della vita, un campione con la scorta nel 96%; i guardiani nel 58% ai piani 1, 5 e 10, in poco più di 40 secondi. Schivandone due su tre, i guardiani si vincono tre volte su quattro. Fino alla 0.7 il combattente distratto vinceva dal 50% al 100%. Tabella intera: `node tools/prove/dungeon.mjs 10 tutto 12 - .35` (l'ultimo numero è la prontezza).
 - Scudo e mazza restano i corredi più deboli nella prova, perché il combattente automatico non usa la parata perfetta.
 
 ## Da verificare
 - Fotogrammi al secondo su una scheda grafica vera (F9 li mostra).
+- Trame nuove su schede vere, soprattutto Mac e schede integrate: qui le ha provate solo un disegnatore via software.
 - Presa del mouse e ritorno da Esc in Firefox e Safari. In Chrome la presa funziona.
 - Difficoltà con una persona vera: finora l'ha misurata solo il combattente automatico. Da guardare: se stamina e mana stringono troppo o troppo poco, se con il bottino più raro le monete bastano, se senza la strada segnata il guardiano si trova in un tempo ragionevole.
 - Volumi relativi di musica ed effetti: tarati sulle misure, non a orecchio.
 
 ## Che cosa manca
+- Suoni e movimenti dal vero (0.9.1 e 0.9.2, in corso). Una scansione libera di pelle umana; la pelliccia è ancora dipinta da codice.
 - Terza fase: server Node fino a venti persone e PvP ovunque sotto il paese.
 - Quarta fase: gli altri novanta piani, nove biomi, Elerik.
 - Tasti riassegnabili: la tabella `AZIONI` in `comandi.js` è pronta, manca la finestra.
 
 ## Versioni
+- **0.9.0** Materie rifatte da scansioni vere, grana da vicino, muri e pavimenti che non si ripetono, personaggi e nemici con trama, pieghe, cuciture, graffi, sporco e usura. I dieci difetti da cui si è partiti: bordi delle pietre che parevano pelo; facce impastate, tutte con la stessa grana; intonaco con striature da pelliccia; ciottoli e lastre cerosi, col contorno; ripetizione visibile su torri, muri e pavimenti; legno piatto e rossiccio; pelle arancione di plastica; vesti uniformi, senza cuciture né sporco; metallo lilla; mostri lisci come creta. Corretti anche teschi, carta e funghi, che usavano la materia del fango.
 - **0.8.0** Caratteristiche con punti a ogni livello, requisiti, stamina e mana; saldezza, debolezze, schivata e parata perfette, tre nemici nuovi, quattro mosse nuove dei guardiani più la sentenza, doppi vizi; bottino molto più raro, trenta opere uniche nuove, incanto che dimezza il costo; pergamene del portale; strada segnata e freccia del guardiano solo per chi sviluppa.
 - **0.7.0** Malpasso ricostruito come borgo di pietra abruzzese, monti all'orizzonte, ora e tempo che cambiano, schermata iniziale in piazza, scollo delle vesti più sottile, telecamera che non entra nelle scale.
 - **0.6.0** Dungeon rifatto: venti forme di stanza con parti di altezza diversa, arcate e volte vere, dislivelli dentro le stanze, quattro zone con pietre e arredi propri, rientranze nei passaggi, stanze nascoste dietro archi murati, circa cinquanta arredi nuovi, lumini rossi al posto delle crepe, mappa con la forma delle stanze. Aria più limpida e buio tinto dalla zona.

@@ -50,7 +50,7 @@ export const PRESA = [.93, -.27, -.02]; // dove sta l'asse dell'elsa rispetto al
 export const lunga = d => { if (d.quad || d.spider) return 0; const a = vesti(LOOK[d.cls] || LOOK.popolano, d).a; return a === 'robe' || a === 'folk' && d.sex ? 1 : 0; };
 export const impugna = d => { if (d.unarmed || d.quad || d.spider) return [0, 0]; const w = d.tool ? d.tool.split(',') : d.wp ? d.wp.split(',') : (LOOK[d.cls] || LOOK.popolano).w; return [w[1] ? 1 : 0, w[0] ? 1 : 0]; };
 
-const LAY = { skin: 0, cloth: 1, leather: 2, mail: 3, metal: 4, fur: 5, wood: 19, bone: 18, smooth: 0 };
+const LAY = { skin: 0, hide: 34, cloth: 1, leather: 2, mail: 3, metal: 4, fur: 5, wood: 19, bone: 18, smooth: 0 };
 // gli abiti stanno in abiti.js; tinte: tessuto, tessuto2, cuoio, metallo, fregio, bagliore
 export const LOOK = ABITI;
 // tinte di squadra, più accese: mantello, scudo e fregi si riconoscono anche da lontano
@@ -70,7 +70,7 @@ export function sculptChar(d, Q = 2) { // Q: dettaglio dei solidi, da 3 (vicinis
   const gonfio = d.race === 'gonfio', skin = gonfio ? 0x76804a : dead ? 0x6c7663 : d.skin ?? P.skins[(d.sk ?? r.i(0, 9)) % P.skins.length], hair = dead ? 0x55584c : d.hair ?? P.hairs[(d.hc ?? r.i(0, 9)) % P.hairs.length];
   const wolf = d.race === 'lupesco' && !dead, bu = P.bu * (fem ? .86 : 1) * (dead ? .78 : 1) * ({ plate: 1.06, mail: 1.03, scale: 1.04, leather: 1.02, light: .93, robe: .95 }[L.a] || 1), armored = L.a === 'plate' || L.a === 'mail' || L.a === 'scale', WP = d.tool ? d.tool.split(',') : d.wp ? d.wp.split(',') : L.w, robe = L.a === 'robe' || L.a === 'coat';
   const M = {
-    skin: mat(skin, wolf ? LAY.fur : dead ? LAY.leather : LAY.skin, wolf || dead ? .95 : .62, 0, { nz: wolf ? .3 : dead ? .5 : .035, edge: dead ? .5 : .1, flat: 1, soft: dead ? 0 : 1 }), skin2: mat(V.mul(mat(skin).c, .78), LAY.skin, .6, 0, { flat: 1 }), lip: mat(V.mul([mat(skin).c[0], mat(skin).c[1] * (fem ? .56 : .76), mat(skin).c[2] * (fem ? .62 : .78)], fem ? .8 : .86), LAY.skin, .42, 0, { flat: 1 }),
+    skin: mat(skin, wolf ? LAY.fur : dead ? LAY.hide : LAY.skin, wolf || dead ? .95 : .62, 0, { nz: wolf ? .3 : dead ? .5 : .035, edge: dead ? .5 : .1, flat: 1, soft: dead ? 0 : 1 }), skin2: mat(V.mul(mat(skin).c, .78), LAY.skin, .6, 0, { flat: 1 }), lip: mat(V.mul([mat(skin).c[0], mat(skin).c[1] * (fem ? .56 : .76), mat(skin).c[2] * (fem ? .62 : .78)], fem ? .8 : .86), LAY.skin, .42, 0, { flat: 1 }),
     hair: mat(hair, LAY.smooth, .86, 0, { nz: .3, edge: .5, flat: 1 }), cl: mat(pal[0], LAY.cloth, .9), cl2: mat(pal[1], LAY.cloth, .92), lea: mat(pal[2], LAY.leather, .72), lea2: mat(V.mul(mat(pal[2]).c, .62), LAY.leather, .66),
     met: mat(pal[3], LAY.metal, .42, .85, { edge: .7 }), met2: mat(V.mul(mat(pal[3]).c, .62), LAY.metal, .5, .8, { edge: .8 }), mail: mat(V.mul(mat(pal[3]).c, .82), LAY.mail, .5, .7), trim: mat(pal[4], LAY.metal, .36, .8, { edge: .6 }), trimc: mat(pal[4], LAY.cloth, .8),
     glow: mat(pal[5], LAY.smooth, .5, 0, { em: 1, flat: 1, nz: 0 }), fur: mat(d.pel ?? 0x6e5a42, LAY.fur, .95, 0, { nz: .35, edge: .6 }), bone: mat(0xc9bfa2, LAY.bone, .7), feather: mat(0x1b1822, LAY.fur, .55, .15, { edge: .9 }), leaf: mat(0x55703a, LAY.leather, .8, 0, { edge: .7 }), wood: mat(0x5b4028, LAY.wood, .85), ice: mat(0x9adcf0, LAY.smooth, .2, .1, { em: .35, edge: .9 }), dark: mat(0x0c0a0c, LAY.smooth, .95, 0, { flat: 1, nz: 0 }),

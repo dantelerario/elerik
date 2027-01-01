@@ -101,7 +101,7 @@ function buildShell(part, S, out, rigW) {
     const ao = clamp(f(x + gx * .008, y + gy * .008, z + gz * .008) / .008) * .34 + clamp(f(x + gx * .024, y + gy * .024, z + gz * .024) / .024) * .36 + clamp(f(x + gx * .06, y + gy * .06, z + gz * .06) / .06) * .3;
     let mn = 9, top = sol[0], paint = null; const ds = []; for (const p of L) { const d = ev(p, x, y, z); if (p.op === 2) { if (d < 0) paint = p; continue; } ds.push(d); if (d < mn) { mn = d; top = p; } }
     const M = S.mats[(paint || top).mat], q = lerp(M.soft ? .62 : .42, 1.04, ao) * (1 + noise3(x * 60, y * 60, z * 60) * (M.nz ?? .06)), sh = clamp(1 - q) * .5, c = [M.c[0] * q * (1 - sh * .1), M.c[1] * q * (1 - sh * .22), M.c[2] * q * (1 + sh * .1)], n = [gx, gy, gz], e = o.paint?.(x, y, z, n, c, ao);
-    out.pos.push(x, y, z); out.nor.push(gx, gy, gz); out.col.push(clamp(c[0]) * 255, clamp(c[1]) * 255, clamp(c[2]) * 255, (M.em || 0) * 255); out.mat.push(e?.l ?? (M.l | 0), (M.m || 0) * 255, (e?.r ?? M.r ?? .85) * 255, clamp(ao * .8 + .2) * 255);
+    out.pos.push(x, y, z); out.nor.push(gx, gy, gz); out.col.push(clamp(c[0]) * 255, clamp(c[1]) * 255, clamp(c[2]) * 255, (M.em || 0) * 255); out.mat.push(e?.l ?? (M.l | 0), (M.m || 0) * 255, (e?.r ?? M.r ?? .85) * 255, clamp(ao * .8 + .2) * 255); out.cur.push(0, clamp(.75 - ao) * 255);
     if (rigW) { W.fill(0); const kb = part.kb || .03; sol.forEach((p, k) => { const w = Math.exp(-Math.max(0, ds[k] - mn) / kb); if (w > .02) W[p.bone] += w; }); top4(W, out); }
   }
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const k = (i + 1) % nu, a = base + j * nu + i, b = base + j * nu + k, c = base + (j + 1) * nu + k, d = base + (j + 1) * nu + i; out.idx.push(a, d, c, a, c, b); }
@@ -166,7 +166,7 @@ function buildPart(part, S, out, rigW, lod) {
     let l = lerp(M.soft ? .56 : .36, 1.06, Math.pow(clamp(ao * 1.05), 1.25)) * (1 + nn * (M.nz ?? .13)) * (1 + (curv > 0 ? curv * (M.edge ?? .42) : curv * (M.soft ? .1 : .3))) * (M.flat ? 1 : lerp(.8, 1.08, sstep(0, 1.8, y)) * lerp(.9, 1.06, gy * .5 + .5));
     const sh = clamp(1 - l) * .5; r = r * l * (1 - sh * .12); g = g * l * (1 - sh * .2); b = b * l * (1 + sh * .18);
     out.pos.push(x, y, z); out.nor.push(gx, gy, gz); out.col.push(clamp(r) * 255, clamp(g) * 255, clamp(b) * 255, (M.em || 0) * 255);
-    out.mat.push(M.l | 0, (M.m || 0) * 255, (M.r ?? .85) * 255, clamp(ao) * 255);
+    out.mat.push(M.l | 0, (M.m || 0) * 255, (M.r ?? .85) * 255, clamp(ao) * 255); out.cur.push(clamp(curv) * 255, clamp(-curv) * 255); // spigoli e incavi: lì la stoffa si consuma e lo sporco resta
     // pesi ossa
     if (rigW) { W.fill(0); const kb = part.kb || .035; for (let q = 0; q < ds.length; q += 2) { const e = Math.exp(-Math.max(0, ds[q] - mn) / kb); if (e < .02) continue; const p = ds[q + 1]; if (typeof p.bone === 'number') W[p.bone] += e; else for (const [bi, bv] of rigW(p.bone, x, y, z)) W[bi] += e * bv; }
       top4(W, out); }
@@ -176,17 +176,17 @@ function top4(W, out) { const I = [0, 0, 0, 0], Q = [0, 0, 0, 0]; for (let i = 0
 
 // Trasforma la scultura in array pronti per la GPU. lod 1 = dettaglio pieno.
 export function bake(S, rigW, lod = 1) {
-  const out = { pos: [], nor: [], col: [], mat: [], si: [], sw: [], idx: [] };
+  const out = { pos: [], nor: [], col: [], mat: [], cur: [], si: [], sw: [], idx: [] };
   for (const p of S.parts) if (p.prims.length && !(p.maxLod && lod > p.maxLod)) { p._a = out.pos.length / 3; if (p.sh) buildShell(p, S, out, rigW); else buildPart(p, S, out, rigW, lod * (p.lodk && lod > 1 ? p.lodk : 1)); p._end = out.pos.length / 3; }
   const G = S.parts.filter(p => p._r).map(p => p._r), oc = (x, y, z, e) => { let d = e; for (const { lo, hi, smp } of G) if (x > lo[0] && x < hi[0] && y > lo[1] && y < hi[1] && z > lo[2] && z < hi[2]) d = Math.min(d, smp(x, y, z)); return clamp(d / e); }, W = new Float32Array(64);
   for (const { g, bone, ao } of S.extra) { const b = out.pos.length / 3; const n = g.pos.length / 3;
-    for (let i = 0; i < n; i++) { const x = g.pos[i * 3], y = g.pos[i * 3 + 1], z = g.pos[i * 3 + 2], u = g.nor[i * 3], v = g.nor[i * 3 + 1], w = g.nor[i * 3 + 2]; out.pos.push(x, y, z); out.nor.push(u, v, w); let k = 1; if (ao) k = .5 * oc(x + u * .012, y + v * .012, z + w * .012, .012) + .5 * oc(x + u * .045, y + v * .045, z + w * .045, .045); const q = .5 + .5 * k; out.col.push(g.col[i * 4] * q, g.col[i * 4 + 1] * q, g.col[i * 4 + 2] * q, g.col[i * 4 + 3]); out.mat.push(g.mat[i * 4], g.mat[i * 4 + 1], g.mat[i * 4 + 2], (.25 + .75 * k) * g.mat[i * 4 + 3]);
+    for (let i = 0; i < n; i++) { const x = g.pos[i * 3], y = g.pos[i * 3 + 1], z = g.pos[i * 3 + 2], u = g.nor[i * 3], v = g.nor[i * 3 + 1], w = g.nor[i * 3 + 2]; out.pos.push(x, y, z); out.nor.push(u, v, w); let k = 1; if (ao) k = .5 * oc(x + u * .012, y + v * .012, z + w * .012, .012) + .5 * oc(x + u * .045, y + v * .045, z + w * .045, .045); const q = .5 + .5 * k; out.col.push(g.col[i * 4] * q, g.col[i * 4 + 1] * q, g.col[i * 4 + 2] * q, g.col[i * 4 + 3]); out.mat.push(g.mat[i * 4], g.mat[i * 4 + 1], g.mat[i * 4 + 2], (.25 + .75 * k) * g.mat[i * 4 + 3]); out.cur.push(0, (1 - k) * 200);
       if (rigW) { const bw = g.bw?.[i], bo = g.bones?.[i] ?? bone; if (bw && !Array.isArray(bw[0])) { const k2 = Math.round(clamp(bw[2]) * 255); out.si.push(bw[0], bw[1], 0, 0); out.sw.push(255 - k2, k2, 0, 0); } else if (bw || typeof bo !== 'number') { W.fill(0); for (const [bi, bv] of bw || rigW(bo, x, y, z)) W[bi] += bv; top4(W, out); } else { out.si.push(bo, 0, 0, 0); out.sw.push(255, 0, 0, 0); } } }
     for (const x of g.idx) out.idx.push(x + b); }
   { const n = out.pos.length / 3, hid = new Uint8Array(n), Ps = S.parts.filter(p => p._r || p.sh && p._end), lim = -.008 - .004 * lod; Ps.forEach(p => { for (let v = p._a; v < p._end; v++) { const x = out.pos[v * 3], y = out.pos[v * 3 + 1], z = out.pos[v * 3 + 2]; if (p === S.parts[0] && S.copri?.(x, y, z)) { hid[v] = 1; continue; } for (const q of Ps) { if (q === p || !q._r) continue; const { lo, hi, smp } = q._r; if (x > lo[0] && x < hi[0] && y > lo[1] && y < hi[1] && z > lo[2] && z < hi[2] && smp(x, y, z) < lim) { hid[v] = 1; break; } } } });
     const map = new Int32Array(n).fill(-1), idx = []; let c = 0; for (let i = 0; i < out.idx.length; i += 3) { const a = out.idx[i], b = out.idx[i + 1], d = out.idx[i + 2]; if (hid[a] && hid[b] && hid[d]) continue; for (const v of [a, b, d]) { if (map[v] < 0) map[v] = c++; idx.push(map[v]); } }
-    const pk = (A, s) => { const o = new Array(c * s); for (let v = 0; v < n; v++) if (map[v] >= 0) for (let k = 0; k < s; k++) o[map[v] * s + k] = A[v * s + k]; return o; }; out.pos = pk(out.pos, 3); out.nor = pk(out.nor, 3); out.col = pk(out.col, 4); out.mat = pk(out.mat, 4); if (rigW) { out.si = pk(out.si, 4); out.sw = pk(out.sw, 4); } out.idx = idx; for (const p of S.parts) { delete p._r; } }
-  const r = { pos: new Float32Array(out.pos), nor: new Int8Array(out.nor.map(x => Math.round(clamp(x, -1, 1) * 127))), col: new Uint8Array(out.col), mat: new Uint8Array(out.mat), idx: out.pos.length / 3 > 65535 ? new Uint32Array(out.idx) : new Uint16Array(out.idx) };
+    const pk = (A, s) => { const o = new Array(c * s); for (let v = 0; v < n; v++) if (map[v] >= 0) for (let k = 0; k < s; k++) o[map[v] * s + k] = A[v * s + k]; return o; }; out.pos = pk(out.pos, 3); out.nor = pk(out.nor, 3); out.col = pk(out.col, 4); out.mat = pk(out.mat, 4); while (out.cur.length < n * 2) out.cur.push(0); out.cur = pk(out.cur, 2); if (rigW) { out.si = pk(out.si, 4); out.sw = pk(out.sw, 4); } out.idx = idx; for (const p of S.parts) { delete p._r; } }
+  const r = { pos: new Float32Array(out.pos), nor: new Int8Array(out.nor.map(x => Math.round(clamp(x, -1, 1) * 127))), col: new Uint8Array(out.col), mat: new Uint8Array(out.mat), cur: new Uint8Array(out.cur), idx: out.pos.length / 3 > 65535 ? new Uint32Array(out.idx) : new Uint16Array(out.idx) };
   if (rigW) { r.si = new Uint8Array(out.si); r.sw = new Uint8Array(out.sw); }
   return r;
 }

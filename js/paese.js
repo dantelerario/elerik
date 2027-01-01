@@ -16,7 +16,7 @@ import { rng, hex, hyp, TAU, noise2 } from './util.js';
 const { MAT } = BB;
 
 export const ZOLFO = 0xccc46a; // la luce che sale da sotto: giallo zolfo, diversa dal blu della notte e dall'arancio dei fuochi
-MAT.pietra = { c: hex(0x62656c), l: 7, r: .92, m: 0, e: 0 }; MAT.concio = { c: hex(0x6c6e74), l: 18, r: .88, m: 0, e: 0 }; // la chiesa è di pietra grigia: con i bracieri vicini non deve sembrare mattone
+MAT.pietra = { c: hex(0x62656c), l: 7, r: .92, m: 0, e: 0 }; MAT.concio = { c: hex(0x6c6e74), l: 25, r: .88, m: 0, e: 0 }; // la chiesa è di pietra grigia: con i bracieri vicini non deve sembrare mattone
 const LUME = (c, e = 1) => ({ c: hex(c), l: 0, r: .5, m: 0, e });
 const MURO = 60, ANELLO = [0, 11, 32], CHIESA = [0, -45], SCALA = { hx: 1.75, z0: -6.4, z1: 2.6, fondo: -5 };
 
@@ -25,7 +25,7 @@ const Z = {
   ter: { seed: 23, f: .009, a: 7, base: 6, m: 16, mb: -.05, edge: 46, lit: .12, dust: .5 },
   flats: [[0, 8, 52, 0, undefined, .3], [CHIESA[0], CHIESA[1], 24, 1.3, undefined, 0]],
   roads: [{ p: [[0, 112], [5, 84], [1, 62], [0, 47]], w: 3.4 }, { p: [[0, -22], [0, -31]], w: 3 }],
-  col: { lay: [12, 17, 14, 24, 13], tint: [0x585a48, 0x5a4c3c, 0x64646a, 0x8a8272, 0x5c4e42, 0x5c5444, 0x888888] },
+  col: { lay: [12, 17, 14, 24, 13], tint: [0x585a48, 0x5a4c3c, 0x64646a, 0x686051, 0x5c4e42, 0x5c5444, 0x888888] },
   grass: { a: 0x4c5038, b: 0x665a40, c: 0x9a9468, h: .36, d: .7, w: .028 },
   sky: { wet: .46, top: 0x10182c, mid: 0x3a4058, cl: 0x9088a0, cd: 0x2a2c3a, cov: .5, sun: [.42, .5, .3], sc: 0xc8b8c8, si: 2.4, fa: 0x4a5068, fb: 0x8c8090, fog: [.0052, .055, 0, .011], hs: 0x7c88ac, hg: 0x40403e, hi: 1.55, rim: 0x90a0c8, moon: 0xe4e8f4, disc: .045, lift: [.0, .006, .02], gain: [.98, .99, 1.04], exp: 1.85 },
 };

@@ -14,8 +14,8 @@ const { sin, cos, PI, abs, max, min, round, sqrt } = Math, DX = [0, 1, 0, -1], D
 const PIETRE = {
   sacro: { muro: [0x6c675f, 7], concio: [0x827a6c, 25], liscio: [0x8a8272, 25, .85], volta: [0x4c4844, 10], costola: [0x736c60, 25], pav: [0x827c72, 20, .78], lastre: [0x8e8676, 26, .6], mattoni: [0x5e5450, 21], marmo: [0x8c8476, 26, .66], marmoS: [0x56504a, 26, .64] },
   ossa: { muro: [0x6e5c4a, 21], concio: [0x80725e, 25], liscio: [0x867862, 25, .85], volta: [0x4c4034, 21], costola: [0x6c5e4c, 25], pav: [0x7c7060, 16, .82], lastre: [0x8a7c66, 25, .8], mattoni: [0x6a5644, 21], marmo: [0x867a68, 26, .6], marmoS: [0x5a4c40, 26, .58] },
-  acqua: { muro: [0x535d5c, 7], concio: [0x68736c, 25], liscio: [0x6c7770, 25, .7], volta: [0x3a4442, 21], costola: [0x56605a, 25], pav: [0x66706e, 20, .5], lastre: [0x74807a, 16, .55], mattoni: [0x56504a, 21, .7], marmo: [0x78847e, 26, .5], marmoS: [0x46524e, 26, .46] },
-  frana: { muro: [0x6e604e, 22], concio: [0x7a6c58, 25], liscio: [0x7a6c5a, 25], volta: [0x4a4238, 14], costola: [0x5c5042, 25], pav: [0x685846, 13, .92], lastre: [0x7a6c58, 16], mattoni: [0x604c3c, 21], marmo: [0x7c705a, 26, .66], marmoS: [0x564a3c, 26, .62] },
+  acqua: { muro: [0x535d5c, 32], concio: [0x68736c, 25], liscio: [0x6c7770, 25, .7], volta: [0x3a4442, 21], costola: [0x56605a, 25], pav: [0x66706e, 20, .5], lastre: [0x74807a, 16, .55], mattoni: [0x56504a, 21, .7], marmo: [0x78847e, 26, .5], marmoS: [0x46524e, 26, .46] },
+  frana: { muro: [0x6e604e, 31], concio: [0x7a6c58, 25], liscio: [0x7a6c5a, 25], volta: [0x4a4238, 14], costola: [0x5c5042, 25], pav: [0x685846, 13, .92], lastre: [0x7a6c58, 16], mattoni: [0x604c3c, 21], marmo: [0x7c705a, 26, .66], marmoS: [0x564a3c, 26, .62] },
 };
 export const cielo = { top: 0x0a0908, mid: 0x0a0908, cl: 0x0a0908, cd: 0x050505, cov: .9, sun: [.12, .97, .2], sc: 0xc8b8a0, si: .5, fa: 0x090d13, fb: 0x0d1014, fog: [.012, .02, 0, 0], hs: 0x6a90c8, hg: 0x2c2a2e, hi: 1.5, rim: 0x7088a8, moon: 0x000000, disc: .001, aria: .007, omb: [.88, .985, 1.12], lift: [.006, .006, .012], gain: [1, 1, 1], exp: 2.0, wet: .3 };
 
