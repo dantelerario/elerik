@@ -8,13 +8,13 @@ export const RATE = 24 / (48 * 60);
 // ritocchi al cielo di base di ogni mappa (che è sempre la sua sera). s: ora di inizio della fase piena, e: fine
 const NIGHT = { top: 0x0c1018, mid: 0x262b36, cl: 0x666a76, cd: 0x15171d, sc: 0xb8c0d0, si: 2.1, fa: 0x2a2e36, fb: 0x4c505a, hs: 0x6c7484, hg: 0x383530, hi: 1.85, rim: 0x8c96aa, moon: 0xe8e8e4, disc: .034, stars: 1.1, lift: [.008, .01, .015], gain: [.99, 1, 1.02], exp: 2.3 };
 const PH = {
-  paese: { alba: { top: 0x343a52, mid: 0x7c6a74, cl: 0xd8a890, cd: 0x4c404c, si: 3, fogk: 1.7 }, giorno: { top: 0x4a5a74, mid: 0x9aa0a8, cl: 0xd8d0c4, cd: 0x7c7a7c, sc: 0xf4e4cc, si: 3.6, fa: 0x8c9096, fb: 0xc8bca8, hs: 0xa8b4c4, hg: 0x5e5648, hi: 1.9, rim: 0xa8a49c, moon: 0xffeacc, exp: 1.6 }, notte: NIGHT },
+  paese: { alba: { top: 0x343a52, mid: 0x7c6a74, cl: 0xd8a890, cd: 0x4c404c, si: 3, fogk: 1.7 }, giorno: { top: 0x3e5a86, mid: 0x93a6ba, cl: 0xe4dccc, cd: 0x80808a, sc: 0xffe8c8, si: 5.4, fa: 0x8094a8, fb: 0xd0c4ac, hs: 0xa4b8d4, hg: 0x6a5e48, hi: 1.75, rim: 0xa8a49c, moon: 0xffeacc, exp: 1.6 }, notte: NIGHT },
 };
 // il meteo: [tipo, peso]
 const WX = { paese: [['sereno', 4], ['velato', 4], ['nebbia', 3], ['pioggia', 1.5]] };
 export const WXN = { sereno: Tx('cielo sereno'), velato: Tx('cielo coperto'), pioggia: Tx('pioggia'), temporale: Tx('temporale'), nebbia: Tx('nebbia'), neve: Tx('neve'), bufera: Tx('bufera') };
 // cov: nuvole in più, sun: luce diretta, fog: nebbia, wet: bagnato, rain/snow: fiocchi e gocce, wind: vento, dk: cielo scuro
-const WP = { sereno: { cov: -.08, sun: 1.08, fog: .62, sh: .5 }, velato: { cov: .2, sun: .62, fog: 1.15, dk: .12, sh: .25 }, pioggia: { cov: .34, sun: .3, fog: 1.7, wet: 1, rain: .62, wind: .4, dk: .3, sh: .1 }, temporale: { cov: .42, sun: .16, fog: 1.9, wet: 1, rain: 1, wind: 1, dk: .46, storm: 1, sh: 0 }, nebbia: { cov: .14, sun: .5, fog: 2.6, wet: .35, dk: .06, sh: .1 }, neve: { cov: .22, sun: .6, fog: 1.7, snow: .55, wind: .2, dk: .08, sh: .15 }, bufera: { cov: .4, sun: .3, fog: 3.4, snow: 1, wind: 1.3, dk: .2, sh: 0 } };
+const WP = { sereno: { cov: -.08, sun: 1.08, fog: .62, sh: .5 }, velato: { cov: .2, sun: .62, fog: 1.15, dk: .12, sh: .25 }, pioggia: { cov: .34, sun: .3, fog: 1.7, wet: 1, rain: .62, wind: .4, dk: .3, sh: .1 }, temporale: { cov: .42, sun: .16, fog: 1.9, wet: 1, rain: 1, wind: 1, dk: .46, storm: 1, sh: 0 }, nebbia: { cov: .14, sun: .5, fog: 2.1, wet: .35, dk: .06, sh: .1 }, neve: { cov: .22, sun: .6, fog: 1.7, snow: .55, wind: .2, dk: .08, sh: .15 }, bufera: { cov: .4, sun: .3, fog: 3.4, snow: 1, wind: 1.3, dk: .2, sh: 0 } };
 const W0 = { cov: 0, sun: 1, fog: 1, wet: 0, rain: 0, snow: 0, wind: 0, dk: 0, storm: 0, sh: .4 };
 const COLS = ['top', 'mid', 'cl', 'cd', 'sc', 'fa', 'fb', 'hs', 'hg', 'rim', 'moon'], NUM = ['si', 'hi', 'disc', 'stars', 'exp', 'fogk', 'aurk'], VEC = ['lift', 'gain'];
 

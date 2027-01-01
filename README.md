@@ -1,6 +1,6 @@
 # Elerik
 
-Dungeon crawler d'azione nel browser. Un paese, una chiesa in rovina, cento piani sotto terra. In fondo c'è Elerik.
+Dungeon crawler d'azione nel browser. Un borgo di pietra, una chiesa in rovina, cento piani sotto terra. In fondo c'è Elerik.
 
 **Gioca:** https://dantelerario.github.io/elerik/
 
@@ -8,7 +8,7 @@ Serve un computer con tastiera, mouse e accelerazione grafica attiva. Dopo un ag
 
 ## A che punto è
 
-Si gioca da soli, dall'inizio alla fine del primo bioma. Si crea un personaggio, si sceglie la prima arma e si scende dalla chiesa di Malpasso: in fondo alla scala F alza la grata. Sotto ci sono dieci piani di cripte grandi 400 metri per lato, diversi a ogni discesa. In ogni piano un guardiano generato a caso tiene chiusa la scala successiva: la mappa e i lumini rossi accanto alle porte dicono da che parte sta.
+Si gioca da soli, dall'inizio alla fine del primo bioma. Si crea un personaggio, si sceglie la prima arma e si scende dalla chiesa fuori dalle mura di Malpasso: in fondo alla scala F alza la grata. Sotto ci sono dieci piani di cripte grandi 400 metri per lato, diversi a ogni discesa. In ogni piano un guardiano generato a caso tiene chiusa la scala successiva: la mappa e i lumini rossi accanto alle porte dicono da che parte sta.
 
 Non ci sono classi: le abilità vengono da ciò che si impugna e si indossa. Venti famiglie di armi, dagli spadoni ai bastoni magici, dagli archi alle bacchette; oggetti con sei colori e un livello; zaino, mercanti, un forziere personale. Chi cade perde ciò che ha addosso e nello zaino, e riparte dal primo piano. Chi dorme in un rifugio o nel sacco a pelo riprende da lì.
 
@@ -51,7 +51,7 @@ Poi apri http://localhost:8000. Three.js 0.180 arriva da jsDelivr, quindi serve 
 
 - `index.html`: contiene `V`, la versione dei file, e l'elenco dei moduli. `V` cambia a ogni pubblicazione.
 - **Regole**, solo numeri, senza grafica né pagina: `js/ostacoli.js` (muri, scale, raggi), `js/moto.js` (corsa, scatto, salto, schivata, vigore), `js/mosse.js` (colpi e abilità), `js/livello.js` (la pianta di un livello da un seme), `js/nemici.js` (chi lo abita, i guardiani, la mischia). Gireranno identiche sul server.
-- **Gioco**: `js/gioco.js` (partita e ciclo), `js/giocatore.js`, `js/telecamera.js`, `js/comandi.js`, `js/hud.js`, `js/mondo.js` (un luogo), `js/paese.js` (Malpasso), `js/case.js` (case, tombe e arredi), `js/cripta.js` (l'aspetto delle cripte), `js/creature.js` (l'aspetto dei nemici), `js/segni.js` (pericoli a terra e proiettili), `js/mappa.js`, `js/partita.js` (salvataggio della discesa), `js/icone.js`, `js/nebbia.js`, `js/fauna.js` (corvi e cane), `js/suoni.js` (effetti, ambiente, musica; `js/foglio.js` è la sua tabella), `js/abiti.js` (abiti e corpi).
+- **Gioco**: `js/gioco.js` (partita e ciclo), `js/giocatore.js`, `js/telecamera.js`, `js/comandi.js`, `js/hud.js`, `js/mondo.js` (un luogo), `js/paese.js` (la pianta di Malpasso), `js/borgo.js` (gli edifici del borgo), `js/orizzonte.js` (i monti), `js/case.js` (tombe e arredi del paese), `js/cripta.js` (l'aspetto delle cripte), `js/arredi.js` (gli arredi dei sotterranei), `js/creature.js` (l'aspetto dei nemici), `js/segni.js` (pericoli a terra e proiettili), `js/mappa.js`, `js/partita.js` (salvataggio della discesa), `js/icone.js`, `js/nebbia.js`, `js/fauna.js` (corvi e cane), `js/suoni.js` (effetti, ambiente, musica; `js/foglio.js` è la sua tabella), `js/abiti.js` (abiti e corpi).
 - **Motore**, copiato da Brumaferro e ripulito: `gfx env luce day terrain flora build fx sdf models rig char volto capelli forme gesti marcia arms arsenale corpi mostri beast cavallo andature drago testa mano algebra util nav worker`. `lingua` e `misura` sono versioni ridotte.
 - `tools/prove/regole.mjs` e `tools/prove/dungeon.mjs`: prove in Node delle regole, dei livelli (si percorrono davvero dall'arrivo alla discesa) e del bilanciamento. `tools/controlla.py`: moduli collegati, chiavi e nomi. `tools/banco/`: il gioco in un browser vero, a comando e con le foto. `tools/pubblica.sh`: tutto insieme, poi il push.
 - `tools/musica/`: il sintetizzatore, gli spartiti e gli effetti. `foglio.sh` rifà tutto ciò che sta in `audio/`.

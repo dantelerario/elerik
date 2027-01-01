@@ -1,0 +1,16 @@
+// I monti attorno alla conca: creste lontane dipinte dall'aria, con la neve in alto. Non si raggiungono: servono a dire dove si è.
+import { THREE, U } from './gfx.js';
+import { noise2, ridged, clamp, sstep, TAU } from './util.js';
+// C: [x, z] centro; Y: quota della conca. Tre ordini di creste: la più lontana è la più alta
+export function monti(C, Y) {
+  const P = [], K = [], ix = [], n = 300; [[205, 20, 26, .0, 1.5], [330, 38, 46, .5, 2.4], [600, 92, 96, 1, 2.9]].forEach(([R, base, alto, lon, seme], o) => {
+    const righe = 18, k0 = P.length / 3, cima = a => { const x = Math.cos(a), z = Math.sin(a), q = o === 2 ? .55 + .75 * Math.exp(-(((a - 4.45 + 9.42) % TAU - Math.PI) ** 2) / .5) : 1; return (base + alto * ridged(x * seme + 7 * o, z * seme + 3, 5) * 1.25 + 7 * noise2(x * seme * 5, z * seme * 5) + (o + 1) * 3.4 * noise2(x * seme * 17, z * seme * 17)) * q; };
+    for (let j = 0; j <= righe; j++) for (let i = 0; i <= n; i++) { const a = i / n * TAU, v = j / righe, h = cima(a), r = R * (1 + .32 * v) + 12 * noise2(a * 9 + o, v * 4), x = C[0] + Math.cos(a) * r, z = C[1] + Math.sin(a) * r, y = Y - 14 + h * v ** .8 * (1 - .18 * (1 - v) * ridged(Math.cos(a) * 11 * seme, Math.sin(a) * 11 * seme + v * 2, 3)); P.push(x, y, z); K.push(lon, h); }
+    for (let j = 0; j < righe; j++) for (let i = 0; i < n; i++) { const a = k0 + j * (n + 1) + i; ix.push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('k', new THREE.Float32BufferAttribute(K, 2)); g.setIndex(ix); g.computeVertexNormals();
+  const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uSun: U.uSun, uSunCol: U.uSunCol, uFogA: U.uFogA, uFogB: U.uFogB, uAmb: U.uAmb, uY: { value: Y } }, vertexShader: 'attribute vec2 k; varying vec3 n,w; varying vec2 q; void main(){ n=normal; w=position; q=k; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
+    fragmentShader: `varying vec3 n,w; varying vec2 q; uniform vec3 uSun,uSunCol,uFogA,uFogB,uAmb; uniform float uY; float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); } float v2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+void main(){ vec3 N=normalize(n+.55*vec3(v2(w.xz*.09+w.y*.05)-.5,0.,v2(w.zx*.09-w.y*.06)-.5)+.4*vec3(v2(w.xz*.3+w.y*.2)-.5,0.,v2(w.zx*.3-w.y*.2)-.5)); if(dot(N,cameraPosition-w)<0.) N=-N; float r=v2(w.xz*.05+w.y*.03)*.6+v2(w.xz*.16+w.y*.11)*.4, y=w.y-uY; vec3 c=mix(vec3(.085,.095,.045),vec3(.23,.205,.17),smoothstep(.3,.75,r+y*.0035)); c=mix(c,vec3(.035,.05,.028),smoothstep(.5,.3,r)*smoothstep(75.,25.,y)); float ne=smoothstep(104.,140.,y+r*46.)*smoothstep(.25,.6,N.y+r*.3); c=mix(c,vec3(.6,.65,.74)*(.8+.4*v2(w.xz*.4+w.y*.3)),ne);
+ float s=max(dot(N,normalize(uSun)),0.); vec3 l=c*(uSunCol*s*1.15+uAmb*.32); vec3 f=mix(uFogA,uFogB,smoothstep(.2,1.,s*.5+.35)); float a=clamp(.34+q.x*.38+.22*exp(-max(y,0.)*.03),0.,.93); gl_FragColor=vec4(mix(l,f,a),0.); }` });
+  const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = 8; void clamp; void sstep; return me;
+}

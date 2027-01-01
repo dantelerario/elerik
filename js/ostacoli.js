@@ -60,7 +60,9 @@ export class Ostacoli {
   raggio(ox, oy, oz, dx, dy, dz, max, ampio = 0) {
     let D = max; const visti = new Set(), n = Math.ceil(max / 3);
     for (let i = 0; i <= n; i++) for (const o of this.vicini(ox + dx * max * i / n, oz + dz * max * i / n)) {
-      if (visti.has(o)) continue; visti.add(o); if (o.t === 2 || o.vetro) continue;
+      if (visti.has(o)) continue; visti.add(o); if (o.vetro) continue;
+      // una rampa è piena sotto il suo piano: si cammina lungo il raggio a piccoli passi
+      if (o.t === 2) { for (let t = .3; t < D; t += .3) { const px = ox + dx * t - o.x, pz = oz + dz * t - o.z, lx = px * o.c - pz * o.s, lz = px * o.s + pz * o.c; if (Math.abs(lx) < o.hx + ampio && Math.abs(lz) < o.hz + ampio && oy + dy * t < o.y0 + (o.y1 - o.y0) * clamp((lz + o.hz) / (2 * o.hz)) + ampio && oy + dy * t > Math.min(o.y0, o.y1) - 1.2) { D = Math.max(0, t - .3); break; } } continue; }
       let a = 0, b = D; const taglia = (p, v, h0, h1) => { if (Math.abs(v) < 1e-7) { if (p < h0 || p > h1) b = -1; return; } const t0 = (h0 - p) / v, t1 = (h1 - p) / v; a = Math.max(a, Math.min(t0, t1)); b = Math.min(b, Math.max(t0, t1)); };
       taglia(oy, dy, o.y0 - ampio, o.y1 + ampio); if (a > b) continue; const px = ox - o.x, pz = oz - o.z;
       if (o.t === 1) {
