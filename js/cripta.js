@@ -15,7 +15,7 @@ const PAL = [
   { muro: 0x5f5b57, concio: 0x747069, volta: 0x46444a, pav: 0x84807a, lastre: 0x8e8a82, costola: 0x6a665f }, { muro: 0x575a60, concio: 0x6e7074, volta: 0x42444a, pav: 0x7e8086, lastre: 0x8a8a8c, costola: 0x62646a },
   { muro: 0x5e5a4c, concio: 0x74705c, volta: 0x46442f, pav: 0x848068, lastre: 0x8e8870, costola: 0x68644e }, { muro: 0x5c504e, concio: 0x74645e, volta: 0x443a3a, pav: 0x84746e, lastre: 0x8c7c74, costola: 0x685854 },
 ];
-export const cielo = { top: 0x0a0908, mid: 0x0a0908, cl: 0x0a0908, cd: 0x050505, cov: .9, sun: [.12, .97, .2], sc: 0xc8b8a0, si: .5, fa: 0x0e0d0f, fb: 0x15120e, fog: [.0205, .02, 0, 0], hs: 0x8c8894, hg: 0x3c3630, hi: .82, rim: 0x8a8078, moon: 0x000000, disc: .001, lift: [.006, .006, .012], gain: [1, 1, 1], exp: 2.0, wet: .3 };
+export const cielo = { top: 0x0a0908, mid: 0x0a0908, cl: 0x0a0908, cd: 0x050505, cov: .9, sun: [.12, .97, .2], sc: 0xc8b8a0, si: .5, fa: 0x090d13, fb: 0x0d1014, fog: [.0195, .02, 0, 0], hs: 0x6f8fb8, hg: 0x2c2a2e, hi: .95, rim: 0x7088a8, moon: 0x000000, disc: .001, lift: [.006, .006, .012], gain: [1, 1, 1], exp: 2.0, wet: .3 };
 
 // profilo di un arco a sesto acuto: t da -1 a 1, altezza da 0 a 1
 const K = .42, arco = t => sqrt(max(0, 1 - ((abs(t) + K) / (1 + K)) ** 2)) / sqrt(1 - (K / (1 + K)) ** 2);
@@ -136,7 +136,7 @@ export async function cripta(L, avanza = async () => { }, bioma = 0) {
   if (acque.length) W.g.add(acqua(acque));
   // foschia bassa e fredda nelle sale
   { const B = []; for (const R of L.stanze) if (R.k !== 'rifugio') for (let i = 0; i < R.w * R.d / 14; i++) B.push([R.x + r.r(-.75, .75) * R.hx, R.y - .05, R.z + r.r(-.75, .75) * R.hz, r.r(6, 11), .8]); W.g.add(nebbia(B, 0x9a9488, .42)); }
-  W.pianta = { muro: (x, z) => L.muro(x, z), quota: L.quota }; W.lmI = 2.35; W.lmR = 1.42; W.lmB = .42; W.nascita = L.nascita;
+  W.pianta = { muro: (x, z) => L.muro(x, z), quota: L.quota }; W.lmI = 2.1; W.lmR = 1.42; W.lmB = .2; W.nascita = L.nascita;
   W.fondo = (x, y, z) => { const c = L.casella(L.i(x), L.i(z)); return c?.R?.vasca && L.inVasca(c.R, x, z) ? 'step_w' : 'step_s'; };
   return W;
 }

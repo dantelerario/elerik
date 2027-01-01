@@ -215,7 +215,7 @@ export async function paese(avanza = async () => { }, q = 2) {
   { const [x, z, a] = [11.9, 17.4, .55], y = W.h(x, z), g = W.geo(); g.push(x, y, z, a); cassa(g, 1); g.pop(); W.posa(g); const c = new BB.Geo(); c.gy = () => -9; coperchio(c, 1); W.pezzo(c, x - Math.sin(a) * .38, y + .575, z - Math.cos(a) * .38, a); W.O.metti([{ t: 0, x, z, hx: .7, hz: .45, a, y0: y - 1, y1: y + .95, vetro: 1 }]); W.cose.push({ k: 'banco', x, y, z, r: 2.4 }); }
   W.nascita = { x: 1.2, z: 40, yaw: Math.PI };
   // luce calda di ogni finestra e di ogni fuoco, anche lontano
-  W.pianta = W.rileva(); W.lmI = .62; W.lmR = 1.25; W.lmB = .38;
+  W.pianta = W.rileva(); W.lmI = .72; W.lmR = 1.25; W.lmB = .15;
   const su = (x, z, dy = 0) => [x, W.O.suolo(x, z, W.h(x, z) + 1.2) + dy, z, r() * TAU];
   W.corvi = new Corvi([su(-22.3, -40.1), su(-25.2, -38.4), su(-20.6, -48.2), su(34.6, -13.2), su(33.2, -14.6), su(33.8, -12.4), su(9, 30.4), su(-5.2, 41), su(-27.4, -50.5)], W); W.g.add(W.corvi.g);
   W.cane = new Cane(Actor, [[5.6, 14.6], [-14.6, 6.4], [2.4, -8], [12.6, 6], [-2.6, 31], [-6.4, -20]], W); W.g.add(W.cane.a.g);

@@ -47,7 +47,7 @@ export class Gioco {
   // la scena si disegna a fattore «scala» e poi si ingrandisce con cura: cala solo se la scheda grafica non ce la fa
   taglia() {
     const w = innerWidth, h = innerHeight, q = this.opt.q, pr = Math.min(devicePixelRatio || 1, [1, 1.25, 1.5, 2][q]), k = this.scala || 1, W = Math.round(w * pr), H = Math.round(h * pr);
-    this.r.setPixelRatio(1); this.r.setSize(W, H, false); trame(q); this.post.aoOn = q > 1; this.post.size(Math.round(W * k), Math.round(H * k), q > 1 ? 4 : q ? 2 : 0, W);
+    this.r.setPixelRatio(1); this.r.setSize(W, H, false); trame(q); this.post.aoOn = q > 0; this.post.q2 = q > 1 ? q - 1 : 0; this.post.size(Math.round(W * k), Math.round(H * k), q > 1 ? 4 : q ? 2 : 0, W);
     this.tele.cam.aspect = w / h; this.tele.cam.updateProjectionMatrix(); const s = this.env.sun.shadow, m = [1536, 2048, 2048, 4096][q]; if (s.mapSize.x !== m) { s.mapSize.set(m, m); s.map?.dispose(); s.map = null; }
     this.env.R = [26, 34, 42, 50][q]; dettaglio(q); this.mondo?.T.fitta?.(q);
   }
@@ -64,7 +64,7 @@ export class Gioco {
   misura() { this.opt.fps ^= 1; this.mis.accendi(); this.scrivi(); }
 
   async avvia() {
-    let n = 0; const H = this.hud; H.carico(Tx('Si scava'), .04); await Promise.all([initPool(), loadTextures('tex/', () => H.carico(null, .05 + .1 * ++n)), loadLeaves()]);
+    let n = 0; const H = this.hud; H.carico(Tx('Si scava'), .04); await Promise.all([initPool(), loadTextures('tex/', () => H.carico(null, .05 + .06 * ++n), this.opt.q < 2), loadLeaves()]);
     const W = this.mondo = await paese((t, k) => { H.carico(Tx(t), .25 + k * .6); return new Promise(r => setTimeout(r, 16)); }, this.opt.q);
     this.fx = new FX(); Object.assign(this.env.day, { fix: 20.35, calm: 1, wx: 'sereno' }); this.casa = W; this.scena = W.scena = this.nuovaScena(W); this.eroe = this.libro.L.find(h => h.id === this.libro.ultimo) || this.libro.L[0] || null; this.io = new Giocatore(eroi.aspettoDi(this.eroe || eroi.nuovo('', eroi.casoAspetto(), 0)), this); this.abita(W);
     this.gente = W.gente.map(p => { const a = new Actor(p.d, { seed: p.d.seed }), y = W.O.suolo(p.x, p.z, W.h(p.x, p.z) + .8); a.g.position.set(p.x, y, p.z); a.g.rotation.y = p.ry; a.rig.ruolo(p.ruolo || 'folk'); this.scena.add(a.g); W.O.metti([{ t: 1, x: p.x, z: p.z, r: .32, y0: y - .5, y1: y + 1.8, tronco: 1, vetro: 1 }]); W.cose.push({ k: 'persona', x: p.x, y, z: p.z, r: 2.6, p }); return { p, a, t: Math.random() }; });
@@ -179,7 +179,7 @@ export class Gioco {
     { const F = this.post.fin.uniforms, s = this.io.s; this.dolore = Math.max(0, this.dolore - d * 1.4); const basso = gioca && !s.morto ? clamp(1 - s.vita / s.vitaMax / .3) : 0; F.uHurt.value = Math.min(1, this.dolore + basso * (.45 + .2 * Math.sin(this.tempo * 6))); F.uGrey.value = damp(F.uGrey.value, gioca && s.morto ? .85 : 0, 2, dt); if (basso > 0 && d && (this.cuoreT = (this.cuoreT || 0) - d) <= 0) { this.cuoreT = 1.05 - .3 * basso; this.snd.suona('cuore', { v: .6 + .4 * basso, vario: 0, eco: 0 }); } }
     for (const f of W.cose) if (f.m) { const q = f.m.quaternion; f.b ||= q.clone(); q.setFromAxisAngle(ASSE.set(f.dz, 0, -f.dx).normalize(), f.a).multiply(f.b); }
     W.corvi?.update(d, foc, this.snd); W.cane?.update(d, foc, T.cam.position, this.snd);
-    this.env.update(d, T.cam, foc); W.tick(d); this.fx.update(d, T.cam); W.T.erba?.(T.cam); if (!((this.lodT = (this.lodT || 0) - dt) > 0)) { this.lodT = .3; W.T.lod(T.cam.position); W.S.lod(T.cam.position, [.55, .8, 1, 1.4][this.opt.q]); }
+    this.env.update(d, T.cam, foc); W.tick(d); this.fx.post = this.post; this.fx.update(d, T.cam); W.T.erba?.(T.cam); if (!((this.lodT = (this.lodT || 0) - dt) > 0)) { this.lodT = .3; W.T.lod(T.cam.position); W.S.lod(T.cam.position, [.55, .8, 1, 1.4][this.opt.q]); }
     W.T.feet?.forEach((v, i) => i ? v.set(0, -999, 0) : v.copy(foc)); this.r.info.reset(); this.post.render(this.scena, T.cam); this.snd.update(dt, T.cam, W, this.pausa); if (gioca) this.hud.update(dt);
   }
   // abitanti: girano la testa verso chi passa, qualcuno lavora

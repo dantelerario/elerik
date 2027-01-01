@@ -132,7 +132,8 @@ const HB = .07, ZB = .105, HH = .08, ZH = .055, pernoY = p => p > 0 ? -HB + HB *
 // quanto del moto catturato passa alle braccia, per impugnatura: destra, sinistra
 const BRACCIA = { bales: [.3, 0], free: [1, 1], shield: [.6, .16], dual: [.8, .8], two: [.3, 0], staff: [.34, .95], bow: [.95, .42], spear: [.34, .16] };
 
-export class RawSkeleton extends THREE.Skeleton { constructor(n) { super(Array.from({ length: n }, () => new THREE.Bone())); this.computeBoneTexture(); } update() { this.boneTexture.needsUpdate = true; } }
+// l'ultimo punto della trama delle ossa porta ciò che vale per un corpo solo: lampo del colpo, dissolvenza, gelo, brace
+export class RawSkeleton extends THREE.Skeleton { constructor(n) { super(Array.from({ length: n + 1 }, () => new THREE.Bone())); this.computeBoneTexture(); this.po = this.boneMatrices.length - 4; for (let i = 0; i < 4; i++) this.boneMatrices[this.po + i] = 0; } stato(i, v) { this.boneMatrices[this.po + i] = v; } update() { this.boneTexture.needsUpdate = true; } }
 
 // quanto si chiudono le mani vuote in ogni gesto: 0 distese, .4 ad artiglio, 1 a pugno
 { const DITA = { cura: .12, coro: .08, maledici: .42, evoca: .38, grido: .95, scudo: .03, fuoco: .22, gelo: .2, folgore: .1, ombra: .42, radici: .3, sonno: .15, luce: .05, benedici: .08, svelto: .85, scoppio: .14, risveglia: .08, cast: .16, release: .06, raise: .05, talk: .2, cheer: .95, salute: .06, point: .3, laugh: .45, clap: .1, chant: .1, warm: .08, kick: .9, carry: .35, drink: .7, bash: .9, leap: .8, throwx: .5, work: 1, broom: 1, fish: 1, dodgeL: .7, dodgeR: .7, dodgeB: .7, capriola: .8, death: .28, deathB: .28, deathK: .28, knock: .3 }; for (const n in DITA) for (const k of [n, n + '!']) if (CLIPS[k]) CLIPS[k].dita ??= DITA[n]; }
