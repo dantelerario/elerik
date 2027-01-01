@@ -23,8 +23,8 @@ export class Giocatore {
     const inizia = at.m; if (inizia?.canale && c.schiva) r.stop(); const k = colpisci(at, s, c.attacca, dt, c.chiede), m = at.m;
     if (k === 'inizio') { at.mira = c.mira; if (m.arco || m.tiro || m.zona || m.raggio || m.lampo || m.vola) s.yaw = c.mira; M.inizia(s, m); this.p.x = s.x; this.p.z = s.z; this.p.y = s.y; }
     if (inizia && inizia.cura && !m && s.cap) r.stop(); const e = muovi(s, c, W.O, dt);
-    if (e === 'capriola') { r.play('capriola', MOTO.capriola.t, { verso: s.cap.verso }); this.polvere(G, 9); G.snd.suona('rotola', { v: .8 }); if (s.arti?.includes('brina') && !(this.brinaT > this.t)) { this.brinaT = this.t + 4; const b = { danno: .7, el: 'gel', gela: .8, r: 4, arco: 7, onda: 'gel' }; M.esegui(s, b); } }
-    if (e === 'atterra') { this.polvere(G, 6); G.snd.suona('land', { v: .55 }); } if (e === 'salto') G.snd.suona('rotola', { v: .22, r: 1.6 });
+    if (e === 'capriola') { G.tele.colpo(-.14, 0); r.play('capriola', MOTO.capriola.t, { verso: s.cap.verso }); this.polvere(G, 9); G.snd.suona('rotola', { v: .8 }); if (s.arti?.includes('brina') && !(this.brinaT > this.t)) { this.brinaT = this.t + 4; const b = { danno: .7, el: 'gel', gela: .8, r: 4, arco: 7, onda: 'gel' }; M.esegui(s, b); } }
+    if (e === 'atterra') { this.polvere(G, 9); G.tele.colpo(-.3, 0); G.snd.suona('land', { v: .55 }); } if (e === 'salto') G.snd.suona('rotola', { v: .22, r: 1.6 });
     // chi ha corso a lungo, fermandosi riprende fiato
     if (s.corre) this.corsa = (this.corsa || 0) + dt; else { if (this.corsa > 4) G.snd.suona('fiato', { v: .5, r: this.d.sex ? 1.15 : .95, dopo: .15 }); this.corsa = 0; }
     if (k === 'inizio') {
@@ -35,9 +35,11 @@ export class Giocatore {
     if (k === 'colpo') {
       const i = at.fatti; if (m.ripete && i < m.colpi.length) { r.play(typeof m.ripete === 'string' && i % 2 ? m.ripete : m.gesto, this.passoGesto(m, i)); this.scia = !!m.arco && at.kit.lama > .3; }
       const n = M.esegui(s, m, i); if (i === 1 && at.k > 1 && (m.ripete2 || s.arti?.includes('eco') && m.danno && !m.para && !m.canale && !m.torretta && Math.random() < .25)) M.eco(s, m, m.ripete2 ? .5 : .7);
-      if (m.colpi && !m.ripete && this.giri++) G.snd.suona('fendente_p', { v: .8 }); if (n) { G.tele.scossa = Math.max(G.tele.scossa, m.forte ? .55 : .34); r.hs = m.forte ? .07 : .045; /* la lama si ferma un istante su ciò che colpisce */ }
+      if (m.colpi && !m.ripete && this.giri++) G.snd.suona('fendente_p', { v: .8 }); if (n) { G.tele.scossa = Math.max(G.tele.scossa, m.forte ? .5 : .28); { const la = (this.gi = -(this.gi || 1)); G.tele.colpo(m.forte ? -.42 : -.16, la * (m.forte ? .34 : .13)); } r.hs = m.forte ? .085 : .05; /* la lama si ferma un istante su ciò che colpisce */ }
       if ((m.centro || m.vola || m.gesto === 'slam' && m.arco) && !m.onda) this.schianto(G, m);
     }
+    // frenata dallo scatto: il piede gratta la terra
+    { const v = Math.hypot(s.vx, s.vz), L = Math.hypot(c.x, c.z); if (s.terra && !s.cap && v > 5.5 && this.va > 7.2 && (L < .1 || (s.vx * c.x + s.vz * c.z) / v < -.2)) { if (!this.gratta) { G.snd.suona('rotola', { v: .35, r: 1.5 }); this.gratta = .22; } } if (this.gratta > 0) { this.gratta = Math.max(0, this.gratta - dt); this.polvere(G, 1); } this.va = v > (this.va || 0) ? v : Math.max(v, (this.va || 0) - 14 * dt); }
     // polvere sotto i passi
     const v = Math.hypot(s.vx, s.vz); if (s.terra && !s.cap && v > 3) { this.str = (this.str || 0) + v * dt; if (this.str > (s.corre ? 1.3 : 2.1)) { this.str = 0; this.polvere(G, s.corre ? 2 : 1); } }
     return e || k;

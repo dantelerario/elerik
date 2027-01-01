@@ -6,7 +6,8 @@ export const CORPO = { r: .34, h: 1.8 };
 export const MOTO = {
   corsa: 6.6, guardia: 5.6, indietro: .7, // metri al secondo; con l'arma alta si va più piano, all'indietro ancora di più
   scatto: { v: 9.6, costo: 16, soglia: 12 }, // correre a tutta: fuori dal combattimento è gratis, in combattimento consuma vigore al secondo; sotto la soglia non si riparte
-  salto: 6.1, peso: 18, // il salto arriva a un metro
+  salto: 6.1, peso: 18, cade: 25, // il salto arriva a un metro; scendendo si pesa di più, così è più deciso
+  grazia: .1, attesa: .13, // si salta ancora un istante dopo il bordo, e un tasto premuto appena prima di toccare terra vale
   capriola: { t: .74, strada: 6, salvo: .56, costo: 50 }, // durata, metri, secondi in cui i colpi passano a vuoto, vigore speso
   vigore: 100, ripresa: 7, // due capriole piene; una torna in circa sette secondi
 };
@@ -35,19 +36,20 @@ export function muovi(s, c, W, dt = PASSO) {
     s.vx = s.spinta.x * s.spinta.t * 4; s.vz = s.spinta.z * s.spinta.t * 4; if ((s.spinta.t -= dt) <= 0) s.spinta = null;
   } else if (s.slancio) { s.vx = s.slancio.x * s.slancio.v; s.vz = s.slancio.z * s.slancio.v;
   } else {
-    const inGuardia = s.guardia > 0 && !s.corre, avanti = mx * Math.sin(c.mira) + mz * Math.cos(c.mira), v = (s.corre ? S.v : inGuardia ? MOTO.guardia : MOTO.corsa) * (inGuardia && avanti < -.3 * L ? MOTO.indietro : 1) * s.freno * (s.passo || 1) * (s.svelto || 1), k = !s.terra ? 2.2 : s.corre ? 7 : L ? 13 : 17;
+    const inGuardia = s.guardia > 0 && !s.corre, avanti = mx * Math.sin(c.mira) + mz * Math.cos(c.mira), v = (s.corre ? S.v : inGuardia ? MOTO.guardia : MOTO.corsa) * (inGuardia && avanti < -.3 * L ? MOTO.indietro : 1) * s.freno * (s.passo || 1) * (s.svelto || 1), veloce = Math.hypot(s.vx, s.vz), k = !s.terra ? 2.6 : s.corre ? 7 : L ? 13 : veloce > MOTO.corsa + .6 ? 8 : 15;
     s.vx = damp(s.vx, mx * v, k, dt); s.vz = damp(s.vz, mz * v, k, dt);
     const verso = inGuardia ? c.mira : L > .1 ? Math.atan2(mx, mz) : null; if (verso != null) s.yaw += angDiff(s.yaw, verso) * (1 - Math.exp(-(inGuardia ? 18 : 12) * dt));
-    if (c.salta && s.terra) { s.vy = MOTO.salto; s.terra = false; evento = 'salto'; }
+    if (c.salta) s.vuole = MOTO.attesa; if (s.vuole > 0 && (s.terra || s.bordo > 0)) { s.vy = MOTO.salto; s.terra = false; s.vuole = s.bordo = 0; evento = 'salto'; }
   }
 
   // spostamento a pezzetti: a nessuna velocità si attraversa un muro sottile
   const n = clamp(Math.ceil(Math.hypot(s.vx, s.vz) * dt / .15), 1, 12);
   for (let i = 0; i < n; i++) { s.x += s.vx * dt / n; s.z += s.vz * dt / n; W.spingi(s, CORPO.r, s.y, CORPO.h); }
 
+  s.vuole = Math.max(0, (s.vuole || 0) - dt); s.bordo = Math.max(0, (s.bordo || 0) - dt);
   const g = W.suolo(s.x, s.z, s.y);
-  if (s.terra) { if (g < s.y - .6) { s.terra = false; s.vy = 0; } else s.y = damp(s.y, g, 24, dt); }
-  if (!s.terra) { s.vy -= MOTO.peso * dt; s.y += s.vy * dt; if (s.vy <= 0 && s.y <= g) { s.y = g; s.vy = 0; s.terra = true; evento ||= 'atterra'; } }
+  if (s.terra) { if (g < s.y - .6) { s.terra = false; s.vy = 0; s.bordo = MOTO.grazia; } else s.y = damp(s.y, g, 24, dt); }
+  if (!s.terra) { s.vy -= (s.vy > 0 ? MOTO.peso : MOTO.cade) * dt; s.y += s.vy * dt; if (s.vy <= 0 && s.y <= g) { s.y = g; s.vy = 0; s.terra = true; evento ||= 'atterra'; } }
   return evento;
 }
 // durante la prima parte della capriola i colpi passano a vuoto. s.evita: lo stesso, per le mosse che portano via

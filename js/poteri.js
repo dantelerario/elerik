@@ -18,7 +18,9 @@ export const POTERI = {
   posto(s, lungo) { const p = s.punto || { x: s.x + Math.sin(s.yaw) * 8, y: s.y, z: s.z + Math.cos(s.yaw) * 8 }, dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz) || 1, k = Math.min(1, lungo / d), x = s.x + dx * k, z = s.z + dz * k; return { x, y: this.O.suolo(x, z, (k < 1 ? s.y : p.y) + .8), z }; },
 
   // ---------- la mossa parte, la mossa arriva ----------
-  inizia(s, m) { if (m.dietro) { const u = this.mirato(s, m.salto, .5); if (u) this.balza(s, m, u); } this.ev.push({ k: 'parte', s, m }); },
+  // chi colpisce da vicino accorcia da solo l'ultimo mezzo metro verso chi ha davanti
+  accosta(s, m) { let b = null; for (const u of this.vivi) { if (u.morto) continue; const d = Math.hypot(u.x - s.x, u.z - s.z), a = Math.abs(angDiff(s.yaw, Math.atan2(u.x - s.x, u.z - s.z))); if (a < .6 && d < (m.r || 2) + 2.2 && Math.abs(u.y - s.y) < 1.6 && (!b || d + a < b.q)) b = { u, d, q: d + a }; } if (!b) return; const manca = b.d - b.u.r - Math.max(.9, (m.r || 2) * .62); if (manca > .1) { const v = Math.min(16, manca * 13), a = Math.atan2(b.u.x - s.x, b.u.z - s.z); s.vx += Math.sin(a) * v; s.vz += Math.cos(a) * v; } },
+  inizia(s, m) { if (m.arco && !m.tiro && !m.vola && !m.dash && m.arco < 6 && !m.vampa) this.accosta(s, m); if (m.dietro) { const u = this.mirato(s, m.salto, .5); if (u) this.balza(s, m, u); } this.ev.push({ k: 'parte', s, m }); },
   esegui(s, m, i = 1) {
     const V = this.bersagli();
     if (m.cura) { const v = this.cura(s, s.vitaMax * m.cura); this.ev.push({ k: 'curato', s, v }); }

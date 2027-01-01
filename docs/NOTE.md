@@ -1,6 +1,6 @@
 # Note di progetto
 
-Aggiornate alla versione 0.5.0, 31 dicembre 2026.
+Aggiornate alla versione 0.5.1, 31 dicembre 2026.
 
 ## Scelte di Dante
 - **Multigiocatore:** un server Node, fino a 20 persone. Il gioco da soli gira tutto nel browser, e i suoi personaggi si usano solo da soli.
@@ -81,6 +81,7 @@ Browser senza scheda grafica: valgono calcolo e triangoli, non i fotogrammi al s
 - Tasti riassegnabili: la tabella `AZIONI` in `comandi.js` è pronta, manca la finestra.
 
 ## Versioni
+- **0.5.1** Movimenti: inerzia a molla su busto, braccia e armi (`MOLLE` in `rig.js`, più lenta per le armi pesanti), frenata dallo scatto, salto con caduta più decisa, un istante di grazia oltre il bordo, passo verso il bersaglio (`accosta`), chi è colpito si ferma e cede dal lato giusto, scie delle armi nemiche, contraccolpi e rollio della telecamera.
 - **0.5.0** Grafica rifatta. Trenta materie nuove a 1024 punti, dipinte da `tools/trame` (colore, altezza, rilievo, ruvidità, ombra nelle fughe); parallasse su muri e pavimenti; luce che si vede nell'aria, riflessi sul bagnato, ombre proiettate dal fuoco più vicino; fiamme, scie, fulmini, nastri dietro ai proiettili, macchie a terra (`js/luci.js`), onde d'urto che piegano l'immagine; i morti si consumano in brace.
 - **0.4.2** Armi e scudi impugnati bene: ogni arma ha la sua postura a riposo, in guardia e di corsa (`js/porta.js`); la sinistra lascia l'asta passando a un'arma a una mano; gesti d'attesa fatti per chi è armato; creazione del personaggio che sta sempre nello schermo.
 - **0.4.1** Scudo che assorbe più discreto, raccolta fino a quattro metri, nomi dei posti per intero.

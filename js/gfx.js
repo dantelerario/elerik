@@ -38,7 +38,7 @@ vec3 lmLight(vec3 nv,out vec3 l,out vec3 c0){ vec3 p=cameraPosition+uInvV*vFogV,
 THREE.ShaderChunk.lights_fragment_end += `
 { if(uLMp.z>0.){ vec3 _l,_c; reflectedLight.directDiffuse+=lmLight(normal,_l,_c)*material.diffuseColor*RECIPROCAL_PI*14.;
   #ifdef RE_IndirectSpecular
-   vec3 _lv=normalize((viewMatrix*vec4(_l,0.)).xyz); float _nl=max(dot(normal,_lv),0.); reflectedLight.directSpecular+=_c*_nl*BRDF_GGX(_lv,geometryViewDir,normal,material)*2.2;
+   vec3 _lv=normalize((viewMatrix*vec4(_l,0.)).xyz); float _nl=max(dot(normal,_lv),0.); reflectedLight.directSpecular+=_c*_nl*BRDF_GGX(_lv,geometryViewDir,normal,material)*1.3;
    if(uDng>0.) reflectedLight.indirectSpecular*=mix(vec3(1.),_c*1.5+.12,uDng);
   #endif
  } }`;
