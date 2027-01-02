@@ -47,27 +47,31 @@ export class Gioco {
   leggi() { try { return JSON.parse(localStorage.getItem(CHIAVE)) || {}; } catch { return {}; } }
   scrivi() { try { localStorage.setItem(CHIAVE, JSON.stringify(this.opt)); } catch { /* senza memoria si gioca lo stesso */ } }
 
-  // la scena si disegna a fattore «scala» e poi si ingrandisce con cura: cala solo se la scheda grafica non ce la fa
+  // la scena si disegna a fattore «scala» e poi si ingrandisce con cura: cala se la scheda grafica non ce la fa, e sugli schermi molto fitti non passa mai un certo numero di punti
   taglia() {
-    const w = innerWidth, h = innerHeight, q = this.opt.q, pr = Math.min(devicePixelRatio || 1, [1, 1.25, 1.5, 2][q]), k = this.scala || 1, W = Math.round(w * pr), H = Math.round(h * pr);
-    this.r.setPixelRatio(1); this.r.setSize(W, H, false); trame(q); this.post.aoOn = q > 0; this.post.q2 = q > 1 ? q - 1 : 0; this.post.size(Math.round(W * k), Math.round(H * k), q > 1 ? 4 : q ? 2 : 0, W);
+    const w = innerWidth, h = innerHeight, q = this.opt.q, pr = Math.min(devicePixelRatio || 1, [1, 1.25, 1.5, 2][q]), W = Math.round(w * pr), H = Math.round(h * pr), k = Math.min(this.scala || 1, Math.sqrt([2.1e6, 2.8e6, 3.2e6, 9e6][q] / (W * H)));
+    this.r.setPixelRatio(1); this.r.setSize(W, H, false); trame(q, this.r); this.post.aoOn = q > 0; this.post.q2 = q > 1 ? q - 1 : 0; this.post.size(Math.round(W * k), Math.round(H * k), q > 2 ? 4 : q ? 2 : 0, W);
     this.tele.cam.aspect = w / h; this.tele.cam.updateProjectionMatrix(); const s = this.env.sun.shadow, m = [1536, 2048, 2048, 4096][q]; if (s.mapSize.x !== m) { s.mapSize.set(m, m); s.map?.dispose(); s.map = null; }
     this.env.R = [26, 34, 42, 50][q]; dettaglio(q); this.mondo?.T.fitta?.(q);
   }
   // qualità automatica: un gradino per volta, prima la risoluzione e poi il dettaglio; quando c'è margine riprova a salire
   gradini() { return this.opt.man ? [[this.opt.q, 1], [this.opt.q, .85], [this.opt.q, .75]] : [[2, 1], [2, .85], [1, 1], [1, .85], [0, 1], [0, .85], [0, .7]]; }
   gradino(i) { const L = this.gradini(), g = clamp(i, 0, L.length - 1); [this.opt.q, this.scala] = L[g]; this.opt.gr = g; this.ema = .016; this.lento = this.svelto = 0; this.quiete = 3; this.taglia(); this.scrivi(); }
-  qualita(q) { this.opt.man = q < 0 ? 0 : 1; if (q >= 0) this.opt.q = q; this.gradino(0); }
+  qualita(q) { this.opt.man = q < 0 ? 0 : 1; this.opt.cima = 0; this.fermo = 0; this.calo = null; if (q >= 0) this.opt.q = q; this.gradino(0); }
+  // sotto i 44 fotogrammi al secondo scende, tanto più in fretta quanto più è lento. Se dopo due gradini non è cambiato niente, il limite non è la scheda grafica (risparmio di batteria, schermo a 30): torna dov'era
   andatura(dt, calc) {
     if (this.stato !== 'gioco' || this.pausa || document.hidden) { this.quiete = 2; return; } if ((this.quiete = (this.quiete ?? 6) - dt) > 0 || dt > .4) return;
-    this.ema = damp(this.ema ?? .016, dt, 1.5, dt); this.emc = damp(this.emc ?? .005, calc / 1000, 1.5, dt); const i = this.opt.gr || 0, n = this.gradini().length;
-    if (this.ema > .029 && this.emc < this.ema * .6) { this.svelto = 0; if ((this.lento = (this.lento || 0) + dt) > 3 && i < n - 1) { if (this.tempo - (this.salito ?? -99) < 20) this.tetto = this.tempo + 240; this.gradino(i + 1); } }
-    else { this.lento = Math.max(0, (this.lento || 0) - dt); if (this.ema < .0185 && i > 0 && this.tempo > (this.tetto || 0)) { if ((this.svelto = (this.svelto || 0) + dt) > 25) { this.salito = this.tempo; this.gradino(i - 1); } } else this.svelto = 0; }
+    const e = this.ema = damp(this.ema ?? .016, dt, 1.5, dt); this.emc = damp(this.emc ?? .005, calc / 1000, 1.5, dt); const o = this.opt, i = o.gr || 0, n = this.gradini().length;
+    if (e > .0225 && this.emc < e * .6) { this.svelto = 0; if ((this.lento = (this.lento || 0) + dt) < (e > .034 ? 1.2 : 2.5) || i >= n - 1 || this.fermo) return;
+      const c = this.calo; if (c && e > c.e * .93) { if (++c.n > 1) { this.fermo = 1; this.calo = null; return this.gradino(c.da); } } else this.calo = { da: i, e, n: 0 };
+      const g = Math.min(n - 1, i + (e > .045 ? 2 : 1)); if (this.tempo - (this.salito ?? -99) < 40) { o.cima = g; o.cimaV = window.V; } this.gradino(g); }
+    // chi è già sceso da un gradino appena ritentato non ci riprova più, fino alla versione dopo o finché non si sceglie la qualità a mano
+    else { this.lento = Math.max(0, (this.lento || 0) - dt); if (e < .0205 && i > (o.cimaV === window.V ? o.cima || 0 : 0)) { if ((this.svelto = (this.svelto || 0) + dt) > 25) { this.salito = this.tempo; this.calo = null; this.gradino(i - 1); } } else this.svelto = 0; }
   }
   misura() { this.opt.fps ^= 1; this.mis.accendi(); this.scrivi(); }
 
   async avvia() {
-    let n = 0; const H = this.hud; H.carico(Tx('Si scava'), .04); await Promise.all([initPool(), loadTextures('tex/', () => H.carico(null, .05 + .06 * ++n), this.opt.q < 2), loadLeaves()]);
+    let n = 0; const H = this.hud; H.carico(Tx('Si scava'), .04); await Promise.all([initPool(), loadTextures('tex/', () => H.carico(null, .05 + .06 * ++n), this.opt.q, this.r), loadLeaves()]);
     const W = this.mondo = await paese((t, k) => { H.carico(Tx(t), .25 + k * .6); return new Promise(r => setTimeout(r, 16)); }, this.opt.q);
     this.fx = new FX(); this.env.day.t = 18.5; this.orario(); this.casa = W; this.scena = W.scena = this.nuovaScena(W); this.eroe = this.libro.L.find(h => h.id === this.libro.ultimo) || this.libro.L[0] || null; this.io = new Giocatore(eroi.aspettoDi(this.eroe || eroi.nuovo('', eroi.casoAspetto(), 0)), this); this.abita(W);
     this.gente = W.gente.map(p => { const a = new Actor(p.d, { seed: p.d.seed }), y = W.O.suolo(p.x, p.z, W.h(p.x, p.z) + .8); a.g.position.set(p.x, y, p.z); a.g.rotation.y = p.ry; a.rig.ruolo(p.ruolo || 'folk'); this.scena.add(a.g); W.O.metti([{ t: 1, x: p.x, z: p.z, r: .32, y0: y - .5, y1: y + 1.8, tronco: 1, vetro: 1 }]); W.cose.push({ k: 'persona', x: p.x, y, z: p.z, r: 2.6, p }); return { p, a, t: Math.random() }; });

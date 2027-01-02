@@ -69,7 +69,7 @@ export function getModel(d, pr = 5) { const k = keyOf(d); let m = cache.get(k); 
 export async function preload(list, prog) { let n = 0; await Promise.all(list.map(d => getModel(d).need(1, 1).then(() => prog && prog(++n / list.length)))); }
 
 // distanze di dettaglio per qualità: modello pieno, medio; oltre c'è il leggero. FINE: fino a che distanza il giocatore usa il modello finissimo
-const DIST = [[7, 18], [9.5, 26], [13, 34], [18, 48]], FINE = [8, 10, 13, 22]; let DQ = DIST[2], FQ = FINE[2]; export const dettaglio = q => { DQ = DIST[q]; FQ = FINE[q]; };
+const DIST = [[7, 18], [9.5, 26], [11.5, 30], [18, 48]], FINE = [8, 10, 13, 22]; let DQ = DIST[2], FQ = FINE[2]; export const dettaglio = q => { DQ = DIST[q]; FQ = FINE[q]; };
 // le ombre usano il modello leggero: la sagoma a terra è la stessa. Il motore ha già scelto cosa disegnare quando passa alle ombre, quindi lo scambio dura solo quel momento
 const CORPI = new Set(); export function ombreLeggere(r) { const sm = r.shadowMap, f = sm.render; sm.render = (l, s, c) => { for (const a of CORPI) { a._g = a.mesh.geometry; a.mesh.geometry = a.m.geo[2] || a.m.geo[1] || a._g; } const P = l.filter(q => q.isPointLight), D = P.length ? l.filter(q => !q.isPointLight) : l; if (D.length) f.call(sm, D, s, c); if (P.length) { FINTA.children = []; const q = P[0].position; for (const a of CORPI) if (a.mesh.visible && a.g.position.distanceToSquared(q) < 200) FINTA.children.push(a.mesh); f.call(sm, P, FINTA, c); } for (const a of CORPI) a.mesh.geometry = a._g; }; }
 // i fuochi fanno ombra solo ai corpi: i muri ci pensa già la mappa di luce

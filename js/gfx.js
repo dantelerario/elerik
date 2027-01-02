@@ -1,12 +1,13 @@
 // Motore visivo: materiali dipinti, cielo, nebbia, post-elaborazione.
 import * as THREE from 'three';
+import { comprimi } from './comprime.js';
 export { THREE };
 
 export const U = { // uniformi condivise da tutti i materiali
   uTime: { value: 0 }, uSun: { value: new THREE.Vector3(.4, .5, .3).normalize() }, uSunCol: { value: new THREE.Color(1, .8, .6) },
   uFogA: { value: new THREE.Color(.2, .22, .28) }, uFogB: { value: new THREE.Color(.7, .5, .35) }, uFogP: { value: new THREE.Vector4(.004, .06, 0, .02) },
   uInvV: { value: new THREE.Matrix3() }, uWind: { value: new THREE.Vector2(.8, .5) }, uCam: { value: new THREE.Vector3() }, uRim: { value: new THREE.Color(.4, .5, .7) }, uWet: { value: 0 },
-  uTexC: { value: null }, uTexN: { value: null }, uTexD: { value: null }, uDet: { value: 1 }, uSnow: { value: 0 }, uNite: { value: 0 }, uCamD: { value: 7 }, uRain: { value: 0 }, uSkyT: { value: new THREE.Color(.3, .35, .4) }, uAmb: { value: new THREE.Color(1, 1, 1) }, uShd: { value: 0 }, uPud: { value: 0 }, uHaze: { value: 0 }, uLM: { value: null }, uLMp: { value: new THREE.Vector4() }, uLMh: { value: new THREE.Vector2() },
+  uTexC: { value: null }, uTexN: { value: null }, uTexM: { value: null }, uTexD: { value: null }, uDet: { value: 1 }, uSnow: { value: 0 }, uNite: { value: 0 }, uCamD: { value: 7 }, uRain: { value: 0 }, uSkyT: { value: new THREE.Color(.3, .35, .4) }, uAmb: { value: new THREE.Color(1, 1, 1) }, uShd: { value: 0 }, uPud: { value: 0 }, uHaze: { value: 0 }, uLM: { value: null }, uLMp: { value: new THREE.Vector4() }, uLMh: { value: new THREE.Vector2() },
   uPom: { value: 1 }, uDng: { value: 0 }, uFill: { value: new THREE.Color(.2, .2, .2) }, uRimK: { value: 1 }, // solo personaggi: luce di riempimento e forza del contorno, legate all'ora (env.js)
 };
 export const NOISE_GLSL = `
@@ -57,6 +58,10 @@ const STRATI = [
   [.46, 1, .045, 0, 16, PIE, 2.3, .55, .5], [.6, 1, .03, 0, 17, PIE, 3, .4, .3], [1.1, .55, 0, 0, -1, PIE, 4.5, .15, .2], [.85, 1, .016, 0, -1, FIB, 1.9, .7, .7], [.4, 1, .05, 1, -1, PIE, 2.5, .5, .45], [.5, 1, .035, 1, -1, PIE, 3.1, .5, .45], [.42, 1, .08, 0, 31, PIE, 2.2, .6, .55], [.27, 1, .1, 0, -1, PIE, 2.9, .45, .45], [.5, 1, .05, 0, 24, PIE, 2.7, .5, .45], [.6, 1, .008, 0, 25, PIE, 2.4, .5, .5], [.3, .6, 0, 0, 26, PIE, 1, 0, .1], [.42, 1, .05, 0, 27, SAB, 1.9, .5, .5], [.8, .9, 0, 0, -1, GRF, 3, .5, .5], [.7, 1, .04, 0, 29, SAB, 3, .3, .3], /* lastre, ghiaia, osso, travi, basole, mattoni, pietrame, coppi, acciottolato, concia, marmo, fango, ferro, muschio */
   [.36, 1, .02, 0, 30, CAL, 1.7, .6, .5], [.45, 1, .08, 0, 31, PIE, 2.2, .6, .55], [.4, 1, .05, 1, -1, PIE, 2.3, .6, .5], [.42, 1, .008, 0, -1, PIE, 2.3, .5, .45], [1.15, .9, 0, 0, -1, GRA, 3.2, .7, .6], /* intonaco scrostato, pietrame a secco, conci consumati, lastra, pellaccia */
 ], NS = STRATI.length, q4 = (...k) => `vec4[${NS}](${STRATI.map(x => `vec4(${k.map(i => x[i].toFixed(3)).join(',')})`).join(',')})`;
+let lato = 0, strette = false; // lato delle materie; strette: caricate in forma compressa
+// tN legge tutto; tN2 il solo rilievo, e con le trame compresse prende ruvidità e ombra da una lettura già fatta
+export const LEGGE_N = () => `uniform sampler2DArray uTexM; ${strette ? `vec4 tN(vec3 u,vec2 x,vec2 y){ return vec4(textureGrad(uTexN,u,x,y).rg,textureGrad(uTexM,u,x,y).rg); } vec4 tN2(vec3 u,vec2 x,vec2 y,vec2 m){ return vec4(textureGrad(uTexN,u,x,y).rg,m); }`
+  : 'vec4 tN(vec3 u,vec2 x,vec2 y){ return textureGrad(uTexN,u,x,y); } vec4 tN2(vec3 u,vec2 x,vec2 y,vec2 m){ return textureGrad(uTexN,u,x,y); }'}`;
 export function uber(o = {}) { // o.uv: coordinate esplicite; o.rim: contorno; o.frag, o.lights, o.out: aggiunte dopo il colore, dopo le luci e in uscita; o.metal: quanto metallo resta
   const m = new THREE.MeshStandardMaterial({ side: o.side || THREE.FrontSide, transparent: !!o.transparent });
   const rim = o.rim ?? .5;
@@ -79,6 +84,7 @@ ${o.cloth ? 'float _w=clamp(aUv.y,0.,1.); vec3 _wp=(modelMatrix*vec4(position,1.
 precision highp sampler2DArray; uniform sampler2DArray uTexC,uTexN,uTexD; uniform vec3 uRim,uSunCol,uFill; uniform float uRimK; uniform float uTime,uSnow,uNite,uWet,uPom,uDet;
 varying vec4 vCol; varying vec4 vMat; varying vec3 vOP; varying vec3 vON; varying vec3 vAx; varying vec3 vAy; flat varying int vLay; ${o.uv ? 'varying vec2 vUvx; varying vec3 vVO;' : ''}
 const vec4 QA[${NS}]=${q4(0, 1, 2, 3)}; const vec4 QG[${NS}]=${q4(5, 6, 7, 8)}; const int QS[${NS}]=int[${NS}](${STRATI.map(x => x[4]).join(',')});
+${LEGGE_N()}
 vec3 dN; vec3 gN; float dR,dA=1.,gMe=1.; ${o.fragPars || ''}`)
       .replace('#include <color_fragment>', `
 { vec4 A=QA[vLay],gq=QG[vLay]; float sc=A.x,bp=A.y; vec3 on=normalize(vON); vec4 t; float L=float(vLay);
@@ -89,10 +95,10 @@ ${o.uv ? `vec2 m=vUvx,mx=dFdx(m),my=dFdy(m),u=m*sc,ux=mx*sc,uy=my*sc; vec3 dp1=d
  // la seconda copia: specchiata, spostata, scelta a chiazze larghe qualche metro
  int l2=uDet>.5?QS[vLay]:-1; float mk=-1.,gi=1.,go=-1.,sd=sc,L2=L; vec2 v2=u;
  if(l2>=0){ mk=(textureLod(uTexD,vec3(m*.083+.31,${RUM}.),1.).g-.5)*4.6-(l2==vLay?0.:.55); sd=QA[l2].x; L2=float(l2); v2=vec2(-m.x,m.y)*sd+vec2(.37,.21); if(mk>0.){ vec2 w=u; u=v2; v2=w; float e=L; L=L2; L2=e; e=sc; sc=sd; sd=e; gi=-1.; go=1.; ux=mx*sc*vec2(-1.,1.); uy=my*sc*vec2(-1.,1.); A=QA[l2]; } mk=abs(mk); }
- vec2 sp=vec2(0.); { float pk=A.z*uPom*smoothstep(17.,9.,D); vec3 V=vVO/D; float vz=max(dot(V,on),.0);
-  if(pk>.001&&vz>.06){ vec2 sg=vec2(gi,1.)*sc, st=-vec2(dot(V,T),dot(V,Bt))/max(vz,.28)*pk*sg; float n=mix(16.,8.,vz),k=1./n,h=0.,h0=0.; vec2 w=u,lx=ux*1.6,ly=uy*1.6; float z=0.,a=1.-textureGrad(uTexC,vec3(w,L),lx,ly).a,a0=a; for(int i=0;i<16;i++){ if(z>=a||float(i)>=n) break; a0=a; z+=k; w+=st*k; a=1.-textureGrad(uTexC,vec3(w,L),lx,ly).a; } float e=a-z,f=(a0-(z-k)),g=clamp(e/(e-f-1e-5),0.,1.); w=w-st*k*g; sp=(w-u)/sg; u=w; } }
- t=textureGrad(uTexC,vec3(u,L),ux,uy); vec4 n=textureGrad(uTexN,vec3(u,L),ux,uy); n.xy=(n.xy*2.-1.)*vec2(gi,1.);
- if(l2>=0&&mk<.42){ vec2 sg=vec2(go,1.)*sd,w=v2+sp*sg; vec4 c2=textureGrad(uTexC,vec3(w,L2),mx*sg,my*sg),n2=textureGrad(uTexN,vec3(w,L2),mx*sg,my*sg); n2.xy=(n2.xy*2.-1.)*vec2(go,1.); float k=smoothstep(.3,.7,.5+mk*1.19+(t.a-c2.a)*1.3); t=mix(c2,t,k); n=mix(n2,n,k); }
+ vec2 sp=vec2(0.); { float pk=A.z*uPom*smoothstep(13.,7.,D); vec3 V=vVO/D; float vz=max(dot(V,on),.0);
+  if(pk>.001&&vz>.06){ vec2 sg=vec2(gi,1.)*sc, st=-vec2(dot(V,T),dot(V,Bt))/max(vz,.28)*pk*sg; float n=floor(mix(12.,6.,vz)),k=1./n,ld=max(.25*log2(dot(ux,ux)*dot(uy,uy)+1e-20)+${(Math.log2(lato) + .6).toFixed(1)},0.); vec2 w=u; float z=0.,a=1.-textureLod(uTexC,vec3(w,L),ld).a,a0=a; for(int i=0;i<12;i++){ if(z>=a||float(i)>=n) break; a0=a; z+=k; w+=st*k; a=1.-textureLod(uTexC,vec3(w,L),ld).a; } float e=a-z,f=(a0-(z-k)),g=clamp(e/(e-f-1e-5),0.,1.); w=w-st*k*g; sp=(w-u)/sg; u=w; } }
+ t=textureGrad(uTexC,vec3(u,L),ux,uy); vec4 n=tN(vec3(u,L),ux,uy); n.xy=(n.xy*2.-1.)*vec2(gi,1.);
+ float fa=mix(1.,.3,smoothstep(8.,26.,D)); if(l2>=0&&mk<.42*fa){ vec2 sg=vec2(go,1.)*sd,w=v2+sp*sg; vec4 c2=textureGrad(uTexC,vec3(w,L2),mx*sg,my*sg),n2=tN2(vec3(w,L2),mx*sg,my*sg,n.zw); n2.xy=(n2.xy*2.-1.)*vec2(go,1.); float k=smoothstep(.3,.7,.5+mk/fa*1.19+(t.a-c2.a)*1.3); t=mix(c2,t,k); n=mix(n2,n,k); }
  dR=n.z; dA=n.w;
  // la grana: entra da vicino, quando la scansione da sola comincerebbe a sfocarsi
  float gk=uDet*smoothstep(8.5,2.,D); if(gk>.01&&gq.z+gq.w>.01){ bool ri=vLay==${19}||vLay==9||vLay==8; vec2 w=(m+sp)*gq.y; vec4 g=textureGrad(uTexD,vec3(ri?w.yx:w,gq.x),(ri?mx.yx:mx)*gq.y,(ri?my.yx:my)*gq.y); vec2 r=g.xy*2.-1.; if(ri) r=r.yx; n.xy+=r*gq.z*gk; t.rgb*=1.+(g.z*2.-1.)*gq.w*gk; dR=clamp(dR+(g.w-.5)*.5*gk,.05,1.); }
@@ -102,10 +108,10 @@ ${o.uv ? `vec2 m=vUvx,mx=dFdx(m),my=dFdy(m),u=m*sc,ux=mx*sc,uy=my*sc; vec3 dp1=d
   if(uDet>.5){ float mu=1.-smoothstep(.3,.6,abs(on.y)); if(mu>.01&&vLay!=23){ float oz=dot(vOP.xz,vec2(-on.z,on.x)); float co=textureLod(uTexD,vec3(oz*.21,vOP.y*.055,${RUM}.),0.).b, q=smoothstep(.56,.86,co+mv*.2)*mu; t.rgb*=mix(vec3(1.),vec3(.66,.64,.6),q*.75);
    if(uLMp.z>0.&&vLay!=18&&vLay!=26&&vLay!=28){ vec3 P=cameraPosition+uInvV*vFogV; float fy=P.y-(uLMh.x+textureLod(uLM,(P.xz+on.xz*.5)*uLMp.x+.5,0.).a*uLMh.y), k=smoothstep(.95+mv*.8,-.1,fy+(m1.a-.5)*.5)*mu*step(-.6,fy); t.rgb=mix(t.rgb,t.rgb*mix(vec3(.56,.5,.42),vec3(.58,.66,.38),smoothstep(.46,.6,m2.a+mv*.2)),k*.62); dR=mix(dR,min(1.,dR+.08),k); } } } }`
         : `if(vLay==14) sc*=3.4; vec3 w=max(pow(abs(on),vec3(5.))-.03,0.); w/=w.x+w.y+w.z; vec3 p=vOP*sc,px=dFdx(p),py=dFdy(p); t=vec4(0.); vec4 a=vec4(.5,.5,0.,0.),b=a,c=a; // i lati che pesano poco non si leggono: due letture invece di sei, quasi ovunque
- if(w.x>0.){ t+=textureGrad(uTexC,vec3(p.zy,L),px.zy,py.zy)*w.x; a=textureGrad(uTexN,vec3(p.zy,L),px.zy,py.zy); }
- if(w.y>0.){ t+=textureGrad(uTexC,vec3(p.xz,L),px.xz,py.xz)*w.y; b=textureGrad(uTexN,vec3(p.xz,L),px.xz,py.xz); }
- if(w.z>0.){ t+=textureGrad(uTexC,vec3(p.xy,L),px.xy,py.xy)*w.z; c=textureGrad(uTexN,vec3(p.xy,L),px.xy,py.xy); }
- dR=a.z*w.x+b.z*w.y+c.z*w.z; dA=a.w*w.x+b.w*w.y+c.w*w.z; a.xy=a.xy*2.-1.;b.xy=b.xy*2.-1.;c.xy=c.xy*2.-1.;
+ if(w.x>0.){ t+=textureGrad(uTexC,vec3(p.zy,L),px.zy,py.zy)*w.x; a=tN2(vec3(p.zy,L),px.zy,py.zy,vec2(.5,1.)); }
+ if(w.y>0.){ t+=textureGrad(uTexC,vec3(p.xz,L),px.xz,py.xz)*w.y; b=tN2(vec3(p.xz,L),px.xz,py.xz,vec2(.5,1.)); }
+ if(w.z>0.){ t+=textureGrad(uTexC,vec3(p.xy,L),px.xy,py.xy)*w.z; c=tN2(vec3(p.xy,L),px.xy,py.xy,vec2(.5,1.)); }
+ ${strette ? '{ bool k1=w.x>=w.y&&w.x>=w.z,k2=w.y>=w.z; vec2 g=k1?p.zy:k2?p.xz:p.xy,gx=k1?px.zy:k2?px.xz:px.xy,gy=k1?py.zy:k2?py.xz:py.xy; a.zw=b.zw=c.zw=textureGrad(uTexM,vec3(g,L),gx,gy).rg; }' : ''} dR=a.z*w.x+b.z*w.y+c.z*w.z; dA=a.w*w.x+b.w*w.y+c.w*w.z; a.xy=a.xy*2.-1.;b.xy=b.xy*2.-1.;c.xy=c.xy*2.-1.;
  { float gk=uDet*smoothstep(5.5,1.6,length(vViewPosition)); if(gk>.01&&gq.z+gq.w>.01){ float kg=gq.y/sc; vec3 g=p*kg,gx=px*kg,gy=py*kg; vec4 s=vec4(0.),e; float kn=gq.z*gk; if(w.x>.05){ e=textureGrad(uTexD,vec3(g.zy,gq.x),gx.zy,gy.zy); a.xy+=(e.xy*2.-1.)*kn; s+=e*w.x; } if(w.y>.05){ e=textureGrad(uTexD,vec3(g.xz,gq.x),gx.xz,gy.xz); b.xy+=(e.xy*2.-1.)*kn; s+=e*w.y; } if(w.z>.05){ e=textureGrad(uTexD,vec3(g.xy,gq.x),gx.xy,gy.xy); c.xy+=(e.xy*2.-1.)*kn; s+=e*w.z; } t.rgb*=1.+(s.z*2.-1.)*gq.w*gk; dR=clamp(dR+(s.w-.5)*.5*gk,.05,1.); } }
  dN=normalize(on+(vec3(0,a.y,a.x)*w.x+vec3(b.x,0,b.y)*w.y+vec3(c.x,c.y,0)*w.z)*bp*1.12);`}
  
@@ -130,21 +136,40 @@ export function toGeo(g) { const b = new THREE.BufferGeometry(); b.setAttribute(
   if (g.cur) b.setAttribute('aCur', new THREE.BufferAttribute(g.cur, 2, true)); if (g.uv) b.setAttribute('aUv', new THREE.BufferAttribute(g.uv, 2)); if (g.si) { b.setAttribute('skinIndex', new THREE.BufferAttribute(g.si, 4)); b.setAttribute('skinWeight', new THREE.BufferAttribute(g.sw, 4, true)); } b.setIndex(new THREE.BufferAttribute(g.idx, 1)); b.computeBoundingSphere(); return b; }
 
 // tre fogli di piastrelle (sei per riga) diventano due pile: colore + altezza, rilievo + ruvidità + ombra
-const COL6 = 6, NG = 10, COLG = 5, LG = 512; let lato = 0;
+const COL6 = 6, NG = 10, COLG = 5, LG = 512;
 const immagine = url => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
-function pila(img, d, mesci) { const s = img.width / COL6, c = document.createElement('canvas'); c.width = c.height = lato; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; const q = lato * lato * 4; for (let i = 0; i < NS; i++) { x.drawImage(img, i % COL6 * s, (i / COL6 | 0) * s, s, s, 0, 0, lato, lato); mesci(x.getImageData(0, 0, lato, lato).data, i * q, q); } c.width = 0; }
 const tex3 = (d, l = lato, n = NS) => { const t = new THREE.DataArrayTexture(d, l, l, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; return t; }; // caricate sulla scheda, in memoria non servono più
-export const trame = q => { for (const t of [U.uTexC.value, U.uTexN.value, U.uTexD.value]) if (t && t.anisotropy !== [2, 4, 8, 16][q]) { t.anisotropy = [2, 4, 8, 16][q]; } U.uPom.value = q > 1 ? 1 : 0; U.uDet.value = q > 0 ? 1 : 0; };
-export async function loadTextures(base = 'tex/', prog, piccole) {
-  lato = piccole ? 512 : 1024; const n = lato * lato * 4 * NS, V = window.V ? '?v=' + VT : ''; let C = new Uint8Array(n), R = new Uint8Array(n);
-  let i = await immagine(base + 'colore.webp' + V); prog?.(); pila(i, C, (s, o, q) => { for (let k = 0; k < q; k += 4) { C[o + k] = s[k]; C[o + k + 1] = s[k + 1]; C[o + k + 2] = s[k + 2]; } });
-  i = await immagine(base + 'rilievo.webp' + V); prog?.(); pila(i, R, (s, o, q) => { for (let k = 0; k < q; k += 4) { R[o + k] = s[k]; R[o + k + 1] = s[k + 1]; } });
-  i = await immagine(base + 'materia.webp' + V); prog?.(); pila(i, R, (s, o, q) => { for (let k = 0; k < q; k += 4) { C[o + k + 3] = s[k]; R[o + k + 2] = s[k + 1]; R[o + k + 3] = s[k + 2]; } });
-  U.uTexC.value = tex3(C); U.uTexN.value = tex3(R);
+// finezza di lettura di sbieco (anisotropia) per qualità: colore, rilievo, ruvidità, grana. three la scrive solo al caricamento, quindi qui si scrive a mano
+const SBIECO = { uTexC: [2, 4, 8, 16], uTexN: [2, 2, 4, 8], uTexM: [1, 1, 2, 4], uTexD: [1, 2, 4, 8] };
+export function trame(q, r) {
+  U.uPom.value = q > 1 ? 1 : 0; U.uDet.value = q > 0 ? 1 : 0; const g = r.getContext(), e = g.getExtension('EXT_texture_filter_anisotropic'), m = r.capabilities.getMaxAnisotropy();
+  for (const k in SBIECO) { const t = U[k].value, v = Math.min(m, SBIECO[k][q]); if (!t) continue; const w = r.properties.get(t).__webglTexture; if (e && w && t.anisotropy !== v) { r.state.bindTexture(g.TEXTURE_2D_ARRAY, w); g.texParameterf(g.TEXTURE_2D_ARRAY, e.TEXTURE_MAX_ANISOTROPY_EXT, v); } t.anisotropy = v; }
+}
+// una materia per volta: colore e altezza in un blocco, rilievo, ruvidità e ombra nell'altro
+function* materie([a, b, m]) { const c = document.createElement('canvas'), s = a.width / COL6; c.width = c.height = lato; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; const px = (f, i) => { x.drawImage(f, i % COL6 * s, (i / COL6 | 0) * s, s, s, 0, 0, lato, lato); return new Uint8Array(x.getImageData(0, 0, lato, lato).data.buffer); };
+  for (let i = 0; i < NS; i++) { const C = px(a, i), R = px(b, i), M = px(m, i); for (let k = 0; k < C.length; k += 4) { C[k + 3] = M[k]; R[k + 2] = M[k + 1]; R[k + 3] = M[k + 2]; } yield [i, C, R]; } c.width = 0; }
+// compresse: il lavoro si divide fra più lavoratori; se non partono lo fa il filo principale
+async function stringi(fogli) {
+  const pile = [null, null, null], posa = (i, f) => f.forEach((m, p) => { pile[p] ||= m.map((d, l) => ({ data: new Uint8Array(d.length * NS), width: Math.max(1, (p === 2 ? lato >> 1 : lato) >> l), height: Math.max(1, (p === 2 ? lato >> 1 : lato) >> l) })); m.forEach((d, l) => pile[p][l].data.set(d, i * d.length)); });
+  const coda = materie(fogli), n = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)); const resti = [];
+  await Promise.all(Array.from({ length: n }, () => new Promise(fine => {
+    let w, mano = null; const chiudi = () => { w?.terminate(); fine(); }, avanti = () => { const v = coda.next(); if (v.done) return chiudi(); const [i, c, r] = v.value; mano = i; w.postMessage({ i, c, r, l: lato }, [c.buffer, r.buffer]); };
+    try { w = new Worker(new URL('./comprime.js' + new URL(import.meta.url).search, import.meta.url), { type: 'module', name: 'comprime' }); } catch { return fine(); }
+    w.onmessage = e => { posa(e.data.i, e.data.f); mano = null; avanti(); }; w.onerror = () => { if (mano !== null) resti.push(mano); chiudi(); }; avanti(); })));
+  for (const [i, c, r] of coda) { posa(i, comprimi(c, r, lato)); await new Promise(k => setTimeout(k)); }
+  if (resti.length) for (const [i, c, r] of materie(fogli)) if (resti.includes(i)) posa(i, comprimi(c, r, lato));
+  return pile.map((m, p) => { const t = new THREE.CompressedArrayTexture(m, m[0].width, m[0].height, NS, p ? THREE.RED_GREEN_RGTC2_Format : THREE.RGBA_S3TC_DXT5_Format, THREE.UnsignedByteType); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; t.onUpdate = () => { for (const q of m) q.data = null; t.onUpdate = null; }; return t; });
+}
+// r: chi disegna; q: qualità. Dove la scheda accetta le trame compresse si carica sempre il lato pieno, che pesa quanto prima il mezzo lato; altrove si sceglie secondo la qualità
+export async function loadTextures(base, prog, q, r) {
+  strette = !/[?&]grezze/.test(location.search) && r.extensions.has('WEBGL_compressed_texture_s3tc') && r.extensions.has('EXT_texture_compression_rgtc'); lato = strette || q > 1 ? 1024 : 512; const V = window.V ? '?v=' + VT : '';
+  const fogli = await Promise.all(['colore', 'rilievo', 'materia'].map(f => immagine(base + f + '.webp' + V).then(i => (prog?.(), i))));
+  if (strette) [U.uTexC.value, U.uTexN.value, U.uTexM.value] = await stringi(fogli);
+  else { const n = lato * lato * 4, C = new Uint8Array(n * NS), R = new Uint8Array(n * NS); for (const [i, c, r] of materie(fogli)) { C.set(c, i * n); R.set(r, i * n); } U.uTexC.value = tex3(C); U.uTexN.value = tex3(R); }
   // le grane: dieci piastrelle piccole, cinque per riga; rilievo e colore in un foglio, ruvidità nell'altro
   const [g1, g2] = await Promise.all([immagine(base + 'grana.webp' + V), immagine(base + 'grana2.webp' + V)]), c = document.createElement('canvas'); c.width = c.height = LG; const x = c.getContext('2d', { willReadFrequently: true }), G = new Uint8Array(LG * LG * 4 * NG);
   for (let i = 0; i < NG; i++) for (const [m, k0] of [[g1, 0], [g2, 3]]) { x.drawImage(m, i % COLG * LG, (i / COLG | 0) * LG, LG, LG, 0, 0, LG, LG); const s = x.getImageData(0, 0, LG, LG).data, o = i * LG * LG * 4; for (let k = 0; k < s.length; k += 4) if (k0) G[o + k + 3] = s[k]; else { G[o + k] = s[k]; G[o + k + 1] = s[k + 1]; G[o + k + 2] = s[k + 2]; } }
-  U.uTexD.value = tex3(G, LG, NG);
+  U.uTexD.value = tex3(G, LG, NG); trame(q, r);
 }
 const VT = 3; // cambia solo quando cambiano le immagini in tex/
 

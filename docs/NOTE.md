@@ -1,6 +1,6 @@
 # Note di progetto
 
-Aggiornate alla versione 0.9.0, 1 gennaio 2027.
+Aggiornate alla versione 0.9.1, 2 gennaio 2027.
 
 ## Scelte di Dante
 - **Multigiocatore:** un server Node, fino a 20 persone. Il gioco da soli gira tutto nel browser, e i suoi personaggi si usano solo da soli.
@@ -80,6 +80,8 @@ Aggiornate alla versione 0.9.0, 1 gennaio 2027.
 - **Mappa di luce** (`luce.js`): fino a 1024 punti per lato, con la quota del pavimento nel canale alfa. Un livello intero sta in una sola mappa a 40 centimetri per punto.
 - **Materie** (`tools/trame`, `js/gfx.js`): `fonti.py` scarica le 39 scansioni (elenco e autori nel README), `materie.py` le riduce a grigi neutri con altezza, rilievo, ruvidità e ombra, `fai.py` le scrive nei fogli di `tex/`: 35 strati da 1024 punti (i primi trenta hanno il significato di prima; 30 intonaco scrostato, 31 pietrame a secco, 32 conci consumati, 33 lastra, 34 pellaccia) e dieci grane da 512. Il colore viene sempre dai vertici. Per rifare tutto: `python3 tools/trame/fonti.py` una volta, poi `python3 tools/trame/fai.py`.
 - **Tabella `STRATI` in `gfx.js`**, una riga per materia: ripetizioni al metro, rilievo, profondità della parallasse, sfalsamento dei corsi, materia con cui si mescola a chiazze, grana da vicino e sua forza. Contro la ripetizione: ogni corso di pietre è spostato a caso, una seconda copia della trama si mescola secondo l'altezza, e sopra passano macchie larghe, colature, sporco e muschio alla base dei muri.
+- **Trame compresse** (`js/comprime.js`): al caricamento, in lavoratori a parte, le materie diventano BC3 (colore e altezza), BC5 (rilievo) e BC5 a metà lato (ruvidità e ombra): un byte per punto invece di quattro. Dove la scheda le accetta si carica sempre il lato da 1024, a ogni qualità; altrove, o con `?grezze` nell'indirizzo, si torna alle trame intere (512 a Bassa e Media).
+- **Qualità automatica** (`andatura` in `gioco.js`): scende sotto i 44 fotogrammi al secondo, in 1,2 o 2,5 secondi secondo quanto è lento, e di due gradini sotto i 22. Risale dopo 25 secondi a pieno ritmo; se ricade entro 40 secondi non ritenta quel gradino fino alla versione dopo. Se due discese non cambiano niente (risparmio di batteria, schermo a 30) torna dov'era.
 - **Usura dei personaggi** (`USURA` in `models.js`): lo scultore (`sdf.js`) scrive in ogni vertice quanto è sporgente o incavato; da lì vengono spigoli consumati, unto negli incavi, ruggine, lividi. Pieghe, cuciture, fango agli orli, rossori e lentiggini sono calcolati sul corpo fermo, quindi non scivolano quando si muove. A qualità Bassa grana e usura sono spente.
 - **Foto di confronto** (`tools/banco/foto.sh`): circa sessanta inquadrature con lo stesso seme, la stessa ora e la stessa posa. Si scattano prima e dopo una modifica. Le luci vicine dipendono anche dall'ordine degli scatti: si confrontano solo serie fatte nello stesso ordine.
 - Chiavi del browser: `elerik:opzioni`, `elerik:eroi`, `elerik:v`. Nessun'altra.
@@ -104,24 +106,26 @@ Browser senza scheda grafica: valgono calcolo, triangoli e confronti fra version
 
 - Triangoli e chiamate sono quelli di Alta; in paese cambiano un poco da soli, secondo chi è in scena. A Bassa il costo sale del 2-5%, a Media e Alta del 10-14%.
 - Memoria delle trame a 1024 punti (Alta e Massima): da 325 a 391 MB. A Bassa e Media si caricano a 512 punti. Peso di `tex/`: da 20 a 27 MB.
+- 0.9.1: memoria delle trame 123 MB a ogni qualità. Ad Alta la levigatura dei bordi scende da 4 a 2 campioni, come a Media, la parallasse fa al massimo 12 passi invece di 16 e si ferma a 13 metri invece di 17, l'erba è del 12% più rada, i personaggi passano prima al modello leggero, e la scena non supera 3,2 milioni di punti (Bassa 2,1, Media 2,8, Massima 9). A parità di trame intere, da vicino e senza levigatura, il fotogramma costa il 2-4% in meno della 0.9.0. Le trame compresse in questo banco sembrano più lente (+20%) perché le apre il processore: una scheda grafica le legge da sé, quindi il guadagno vero va misurato su un computer vero.
 - Costruire un piano richiede da tre a quattro secondi nel browser di prova.
 - Bilanciamento, con un combattente automatico che schiva un colpo su tre e beve due pozioni: un gruppo di cinque nemici si vince nel 92-98% dei casi perdendo un terzo della vita, un campione con la scorta nel 96%; i guardiani nel 58% ai piani 1, 5 e 10, in poco più di 40 secondi. Schivandone due su tre, i guardiani si vincono tre volte su quattro. Fino alla 0.7 il combattente distratto vinceva dal 50% al 100%. Tabella intera: `node tools/prove/dungeon.mjs 10 tutto 12 - .35` (l'ultimo numero è la prontezza).
 - Scudo e mazza restano i corredi più deboli nella prova, perché il combattente automatico non usa la parata perfetta.
 
 ## Da verificare
 - Fotogrammi al secondo su una scheda grafica vera (F9 li mostra).
-- Trame nuove su schede vere, soprattutto Mac e schede integrate: qui le ha provate solo un disegnatore via software.
+- Alta della 0.9.1 sul computer di Dante, con F9: era a scatti nella 0.9.0. Trame compresse su schede vere, soprattutto Mac e schede integrate: qui le ha provate solo un disegnatore via software.
 - Presa del mouse e ritorno da Esc in Firefox e Safari. In Chrome la presa funziona.
 - Difficoltà con una persona vera: finora l'ha misurata solo il combattente automatico. Da guardare: se stamina e mana stringono troppo o troppo poco, se con il bottino più raro le monete bastano, se senza la strada segnata il guardiano si trova in un tempo ragionevole.
 - Volumi relativi di musica ed effetti: tarati sulle misure, non a orecchio.
 
 ## Che cosa manca
-- Suoni e movimenti dal vero (0.9.1 e 0.9.2, in corso). Una scansione libera di pelle umana; la pelliccia è ancora dipinta da codice.
+- Movimenti e suoni dal vero (0.9.2 e 0.9.3). Una scansione libera di pelle umana; la pelliccia è ancora dipinta da codice.
 - Terza fase: server Node fino a venti persone e PvP ovunque sotto il paese.
 - Quarta fase: gli altri novanta piani, nove biomi, Elerik.
 - Tasti riassegnabili: la tabella `AZIONI` in `comandi.js` è pronta, manca la finestra.
 
 ## Versioni
+- **0.9.1** Alleggerimento, dopo che Dante ha trovato Alta a scatti e Media fluida: trame compresse, Alta più leggera a parità d'aspetto, qualità automatica che scende in tempo e non torna su a vuoto.
 - **0.9.0** Materie rifatte da scansioni vere, grana da vicino, muri e pavimenti che non si ripetono, personaggi e nemici con trama, pieghe, cuciture, graffi, sporco e usura. I dieci difetti da cui si è partiti: bordi delle pietre che parevano pelo; facce impastate, tutte con la stessa grana; intonaco con striature da pelliccia; ciottoli e lastre cerosi, col contorno; ripetizione visibile su torri, muri e pavimenti; legno piatto e rossiccio; pelle arancione di plastica; vesti uniformi, senza cuciture né sporco; metallo lilla; mostri lisci come creta. Corretti anche teschi, carta e funghi, che usavano la materia del fango.
 - **0.8.0** Caratteristiche con punti a ogni livello, requisiti, stamina e mana; saldezza, debolezze, schivata e parata perfette, tre nemici nuovi, quattro mosse nuove dei guardiani più la sentenza, doppi vizi; bottino molto più raro, trenta opere uniche nuove, incanto che dimezza il costo; pergamene del portale; strada segnata e freccia del guardiano solo per chi sviluppa.
 - **0.7.0** Malpasso ricostruito come borgo di pietra abruzzese, monti all'orizzonte, ora e tempo che cambiano, schermata iniziale in piazza, scollo delle vesti più sottile, telecamera che non entra nelle scale.
