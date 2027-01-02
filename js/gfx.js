@@ -57,7 +57,10 @@ const STRATI = [
   [.62, 1, .014, 0, -1, FIB, 2.1, .7, .7], [.36, 1, .06, 1, -1, PIE, 2.3, .6, .55], [.5, 1, .05, 0, 8, FIB, 2, 0, 0], [.5, 1, .035, 0, -1, FIB, 2, 0, 0], [.42, 1, .008, 0, 30, CAL, 1.7, .6, .5], [.7, 1, .05, 0, -1, PIE, 2, .3, .3], [.42, 1, .025, 0, 12, SAB, 1.9, .5, .5], [.33, 1, .03, 0, 13, SAB, 1.7, .6, .6], [.3, 1, .12, 0, 14, PIE, 1.5, .8, .7], [.3, 1, 0, 0, 15, SAB, 2, .2, .1], /* assi, conci, paglia, scandole, intonaco, corteccia, zolla, terra, roccia, neve */
   [.46, 1, .045, 0, 16, PIE, 2.3, .55, .5], [.6, 1, .03, 0, 17, PIE, 3, .4, .3], [1.1, .55, 0, 0, -1, PIE, 4.5, .15, .2], [.85, 1, .016, 0, -1, FIB, 1.9, .7, .7], [.4, 1, .05, 1, -1, PIE, 2.5, .5, .45], [.5, 1, .035, 1, -1, PIE, 3.1, .5, .45], [.42, 1, .08, 0, 31, PIE, 2.2, .6, .55], [.27, 1, .1, 0, -1, PIE, 2.9, .45, .45], [.5, 1, .05, 0, 24, PIE, 2.7, .5, .45], [.6, 1, .008, 0, 25, PIE, 2.4, .5, .5], [.3, .6, 0, 0, 26, PIE, 1, 0, .1], [.42, 1, .05, 0, 27, SAB, 1.9, .5, .5], [.8, .9, 0, 0, -1, GRF, 3, .5, .5], [.7, 1, .04, 0, 29, SAB, 3, .3, .3], /* lastre, ghiaia, osso, travi, basole, mattoni, pietrame, coppi, acciottolato, concia, marmo, fango, ferro, muschio */
   [.36, 1, .02, 0, 30, CAL, 1.7, .6, .5], [.45, 1, .08, 0, 31, PIE, 2.2, .6, .55], [.4, 1, .05, 1, -1, PIE, 2.3, .6, .5], [.42, 1, .008, 0, -1, PIE, 2.3, .5, .45], [1.15, .9, 0, 0, -1, GRA, 3.2, .7, .6], /* intonaco scrostato, pietrame a secco, conci consumati, lastra, pellaccia */
-], NS = STRATI.length, q4 = (...k) => `vec4[${NS}](${STRATI.map(x => `vec4(${k.map(i => x[i].toFixed(3)).join(',')})`).join(',')})`;
+], NS = STRATI.length;
+// le due tabelle viaggiano come uniformi, non come costanti nello shader: Direct3D ricopia una tabella costante per ogni punto disegnato, e su una scheda integrata costava un terzo del fotogramma.
+// Nel quarto numero della prima stanno insieme la materia con cui ci si mescola (più uno) e, come mezzo, i corsi che scorrono
+const TAB = { QA: { value: STRATI.map(x => new THREE.Vector4(x[0], x[1], x[2], x[4] + 1 + x[3] * .5)) }, QG: { value: STRATI.map(x => new THREE.Vector4(...x.slice(5, 9))) } };
 let lato = 0, strette = false; // lato delle materie; strette: caricate in forma compressa
 // tN legge tutto; tN2 il solo rilievo, e con le trame compresse prende ruvidità e ombra da una lettura già fatta
 export const LEGGE_N = () => `uniform sampler2DArray uTexM; ${strette ? `vec4 tN(vec3 u,vec2 x,vec2 y){ return vec4(textureGrad(uTexN,u,x,y).rg,textureGrad(uTexM,u,x,y).rg); } vec4 tN2(vec3 u,vec2 x,vec2 y,vec2 m){ return vec4(textureGrad(uTexN,u,x,y).rg,m); }`
@@ -66,7 +69,7 @@ export function uber(o = {}) { // o.uv: coordinate esplicite; o.rim: contorno; o
   const m = new THREE.MeshStandardMaterial({ side: o.side || THREE.FrontSide, transparent: !!o.transparent });
   const rim = o.rim ?? .5;
   patch(m, s => {
-    if (o.uniforms) Object.assign(s.uniforms, o.uniforms);
+    Object.assign(s.uniforms, TAB, o.uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
 attribute vec4 aCol; attribute vec4 aMat; ${o.cur ? 'attribute vec2 aCur;' : ''} ${o.uv ? 'attribute vec2 aUv; varying vec2 vUvx; varying vec3 vVO;' : ''} varying vec4 vCol; varying vec4 vMat; varying vec3 vOP; varying vec3 vON; varying vec3 vAx; varying vec3 vAy; flat varying int vLay; uniform float uTime; uniform vec2 uWind; ${o.vertPars || ''}`)
       .replace('#include <defaultnormal_vertex>', `#include <defaultnormal_vertex>
@@ -83,7 +86,7 @@ ${o.cloth ? 'float _w=clamp(aUv.y,0.,1.); vec3 _wp=(modelMatrix*vec4(position,1.
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 precision highp sampler2DArray; uniform sampler2DArray uTexC,uTexN,uTexD; uniform vec3 uRim,uSunCol,uFill; uniform float uRimK; uniform float uTime,uSnow,uNite,uWet,uPom,uDet;
 varying vec4 vCol; varying vec4 vMat; varying vec3 vOP; varying vec3 vON; varying vec3 vAx; varying vec3 vAy; flat varying int vLay; ${o.uv ? 'varying vec2 vUvx; varying vec3 vVO;' : ''}
-const vec4 QA[${NS}]=${q4(0, 1, 2, 3)}; const vec4 QG[${NS}]=${q4(5, 6, 7, 8)}; const int QS[${NS}]=int[${NS}](${STRATI.map(x => x[4]).join(',')});
+uniform vec4 QA[${NS}],QG[${NS}];
 ${LEGGE_N()}
 vec3 dN; vec3 gN; float dR,dA=1.,gMe=1.; ${o.fragPars || ''}`)
       .replace('#include <color_fragment>', `
@@ -91,9 +94,9 @@ vec3 dN; vec3 gN; float dR,dA=1.,gMe=1.; ${o.fragPars || ''}`)
 ${o.uv ? `vec2 m=vUvx,mx=dFdx(m),my=dFdy(m),u=m*sc,ux=mx*sc,uy=my*sc; vec3 dp1=dFdx(vOP),dp2=dFdy(vOP); float D=length(vVO);
  // base tangente ricavata dalle coordinate: vale per ogni faccia, comunque sia stesa la trama
  vec3 q1=cross(dp2,on),q2=cross(on,dp1); vec3 T=q1*mx.x+q2*my.x,Bt=q1*mx.y+q2*my.y; float im=inversesqrt(max(max(dot(T,T),dot(Bt,Bt)),1e-20)); T*=im; Bt*=im;
- if(A.w>.5){ float r=floor(u.y); u.x+=fract(sin(r*12.9898+4.1)*437.5453); }
+ if(fract(A.w)>.25){ float r=floor(u.y); u.x+=fract(sin(r*12.9898+4.1)*437.5453); }
  // la seconda copia: specchiata, spostata, scelta a chiazze larghe qualche metro
- int l2=uDet>.5?QS[vLay]:-1; float mk=-1.,gi=1.,go=-1.,sd=sc,L2=L; vec2 v2=u;
+ int l2=uDet>.5?int(A.w)-1:-1; float mk=-1.,gi=1.,go=-1.,sd=sc,L2=L; vec2 v2=u;
  if(l2>=0){ mk=(textureLod(uTexD,vec3(m*.083+.31,${RUM}.),1.).g-.5)*4.6-(l2==vLay?0.:.55); sd=QA[l2].x; L2=float(l2); v2=vec2(-m.x,m.y)*sd+vec2(.37,.21); if(mk>0.){ vec2 w=u; u=v2; v2=w; float e=L; L=L2; L2=e; e=sc; sc=sd; sd=e; gi=-1.; go=1.; ux=mx*sc*vec2(-1.,1.); uy=my*sc*vec2(-1.,1.); A=QA[l2]; } mk=abs(mk); }
  vec2 sp=vec2(0.); { float pk=A.z*uPom*smoothstep(13.,7.,D); vec3 V=vVO/D; float vz=max(dot(V,on),.0);
   if(pk>.001&&vz>.06){ vec2 sg=vec2(gi,1.)*sc, st=-vec2(dot(V,T),dot(V,Bt))/max(vz,.28)*pk*sg; float n=floor(mix(12.,6.,vz)),k=1./n,ld=max(.25*log2(dot(ux,ux)*dot(uy,uy)+1e-20)+${(Math.log2(lato) + .6).toFixed(1)},0.); vec2 w=u; float z=0.,a=1.-textureLod(uTexC,vec3(w,L),ld).a,a0=a; for(int i=0;i<12;i++){ if(z>=a||float(i)>=n) break; a0=a; z+=k; w+=st*k; a=1.-textureLod(uTexC,vec3(w,L),ld).a; } float e=a-z,f=(a0-(z-k)),g=clamp(e/(e-f-1e-5),0.,1.); w=w-st*k*g; sp=(w-u)/sg; u=w; } }
@@ -131,6 +134,14 @@ ${o.uv ? `vec2 m=vUvx,mx=dFdx(m),my=dFdy(m),u=m*sc,ux=mx*sc,uy=my*sc; vec3 dp1=d
 ${o.uv && !o.transparent ? 'gl_FragColor.a=1.-clamp((.62-roughnessFactor)*1.9,0.,1.)*smoothstep(.35,.8,_su)*(1.-metalnessFactor)*(1.-vCol.a);' : ''}`); // nel quarto canale: quanto specchia
   }, 'ub' + JSON.stringify({ ...o, uniforms: 0 }));
   return m;
+}
+// divide una geometria grande in riquadri di tot metri: stessi vertici, indici separati. Di una stanza la scheda disegna così solo i riquadri in vista
+export function spezza(g, lato = 10) {
+  const I = g.index.array, n = I.length / 3; if (n < 6000) return [g]; const p = g.attributes.position.array, di = new Uint16Array(n), K = new Map(), conta = [];
+  for (let t = 0, i = 0; t < n; t++, i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, k = Math.floor((p[a] + p[b] + p[c]) / 3 / lato) * 4096 + Math.floor((p[a + 2] + p[b + 2] + p[c + 2]) / 3 / lato); let q = K.get(k); if (q === undefined) { K.set(k, q = K.size); conta.push(0); } di[t] = q; conta[q]++; }
+  if (K.size < 2) return [g]; const Q = conta.map(c => ({ ix: new I.constructor(c * 3), n: 0, m: [1e9, 1e9, 1e9], M: [-1e9, -1e9, -1e9] }));
+  for (let t = 0, i = 0; t < n; t++) { const q = Q[di[t]]; for (let j = 0; j < 3; j++, i++) { const v = I[i]; q.ix[q.n++] = v; for (let k = 0; k < 3; k++) { const x = p[v * 3 + k]; if (x < q.m[k]) q.m[k] = x; if (x > q.M[k]) q.M[k] = x; } } }
+  return Q.map(q => { const r = new THREE.BufferGeometry(); for (const k in g.attributes) r.setAttribute(k, g.attributes[k]); r.setIndex(new THREE.BufferAttribute(q.ix, 1)); r.boundingBox = new THREE.Box3(new THREE.Vector3(...q.m), new THREE.Vector3(...q.M)); r.boundingSphere = r.boundingBox.getBoundingSphere(new THREE.Sphere()); return r; });
 }
 export function toGeo(g) { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.BufferAttribute(g.pos, 3)); b.setAttribute('normal', new THREE.BufferAttribute(g.nor, 3, true)); b.setAttribute('aCol', new THREE.BufferAttribute(g.col, 4, true)); b.setAttribute('aMat', new THREE.BufferAttribute(g.mat, 4, true));
   if (g.cur) b.setAttribute('aCur', new THREE.BufferAttribute(g.cur, 2, true)); if (g.uv) b.setAttribute('aUv', new THREE.BufferAttribute(g.uv, 2)); if (g.si) { b.setAttribute('skinIndex', new THREE.BufferAttribute(g.si, 4)); b.setAttribute('skinWeight', new THREE.BufferAttribute(g.sw, 4, true)); } b.setIndex(new THREE.BufferAttribute(g.idx, 1)); b.computeBoundingSphere(); return b; }
@@ -201,10 +212,10 @@ export class Post {
     this.pre = M(`varying vec2 v; uniform sampler2D t; uniform vec2 px; void main(){ vec3 c=vec3(0); for(int i=0;i<4;i++){ vec2 o=vec2(i&1,i>>1)*2.-1.; vec3 s=texture2D(t,v+o*px).rgb; s=clamp(s,vec3(0.),vec3(24.)); if(isnan(s.x+s.y+s.z)) s=vec3(0.); c+=s/(1.+max(s.r,max(s.g,s.b))); } c*=.25; c=c/(1.-min(max(c.r,max(c.g,c.b)),.98)); float l=max(c.r,max(c.g,c.b)); gl_FragColor=vec4(c*smoothstep(.75,2.2,l),1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() } });
     this.dn = M(`varying vec2 v; uniform sampler2D t; uniform vec2 px; void main(){ vec3 c=texture2D(t,v).rgb*4.; for(int i=0;i<4;i++){ vec2 o=vec2(i&1,i>>1)*2.-1.; c+=texture2D(t,v+o*px).rgb*3.; } gl_FragColor=vec4(c/16.,1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() } });
     this.up = M(`varying vec2 v; uniform sampler2D t,b; uniform vec2 px; void main(){ vec3 c=texture2D(t,v).rgb*4.; for(int i=0;i<4;i++){ vec2 o=vec2(i&1,i>>1)*2.-1.; c+=texture2D(t,v+o*px).rgb+2.*texture2D(t,v+(i<2?vec2(float(i)*2.-1.,0.):vec2(0.,float(i)*2.-5.))*px).rgb; } gl_FragColor=vec4(c/16.*.85+texture2D(b,v).rgb,1.); }`, { t: { value: null }, b: { value: null }, px: { value: new THREE.Vector2() } });
-    this.ao = M(`varying vec2 v; uniform sampler2D d; uniform vec4 p; uniform vec2 px; const float PI=3.14159;
+    this.ao = M(`varying vec2 v; uniform sampler2D d; uniform vec4 p; uniform vec2 px; uniform float uN;
  vec3 P(vec2 q){ float z=texture2D(d,q).r*2.-1.; float e=2.*p.z*p.w/(p.w+p.z-z*(p.w-p.z)); return vec3((q*2.-1.)*p.xy*e,-e); }
  void main(){ vec3 c=P(v); if(-c.z>90.){ gl_FragColor=vec4(1.,-c.z/200.,0.,1.); return; } vec3 l=P(v-vec2(px.x,0.)),r=P(v+vec2(px.x,0.)),u=P(v+vec2(0.,px.y)),b=P(v-vec2(0.,px.y)); vec3 dx=abs(l.z-c.z)<abs(r.z-c.z)?c-l:r-c,dy=abs(b.z-c.z)<abs(u.z-c.z)?c-b:u-c; vec3 n=normalize(cross(dx,dy));
-  float R=1.15,sr=clamp(R/(p.y*-c.z)*.5,.0,.16); float a=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832; float o=0.; for(int i=0;i<12;i++){ float k=(float(i)+.5)/12.; float t=a+float(i)*2.39996; vec2 q=v+vec2(cos(t)*p.y/p.x,sin(t))*sr*sqrt(k); vec3 s=P(q)-c; float d2=dot(s,s); float h=max(dot(s,n)-.035-.0022*-c.z,0.)/sqrt(d2+.02); o+=h*smoothstep(R*R*1.6,.1,d2); } o=1.-o/12.*2.1; gl_FragColor=vec4(clamp(o,0.,1.),-c.z/200.,0.,1.); }`, { d: { value: null }, p: { value: new THREE.Vector4() }, px: { value: new THREE.Vector2() } });
+  float R=1.15,sr=clamp(R/(p.y*-c.z)*.5,.0,.16); float a=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832; float o=0.; for(int i=0;i<12;i++){ if(float(i)>=uN) break; float k=(float(i)+.5)/uN; float t=a+float(i)*2.39996; vec2 q=v+vec2(cos(t)*p.y/p.x,sin(t))*sr*sqrt(k); vec3 s=P(q)-c; float d2=dot(s,s); float h=max(dot(s,n)-.035-.0022*-c.z,0.)/sqrt(d2+.02); o+=h*smoothstep(R*R*1.6,.1,d2); } o=1.-o/uN*2.1; gl_FragColor=vec4(clamp(o,0.,1.),-c.z/200.,0.,1.); }`, { d: { value: null }, p: { value: new THREE.Vector4() }, px: { value: new THREE.Vector2() }, uN: { value: 12 } });
     this.ab = M(`varying vec2 v; uniform sampler2D t; uniform vec2 px; void main(){ vec2 c=texture2D(t,v).rg; float s=c.r*.2,w=.2; for(int i=1;i<4;i++) for(int j=-1;j<2;j+=2){ vec2 q=texture2D(t,v+px*float(i*j)*1.3).rg; float k=.14*exp(-abs(q.g-c.g)/(c.g*.06+.0006)); s+=q.r*k; w+=k; } gl_FragColor=vec4(s/w,c.g,0.,1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() } });
     // sfocatura che non passa sopra gli spigoli: z ha la profondità nel secondo canale
     this.sf = M(`varying vec2 v; uniform sampler2D t,z; uniform vec2 px; void main(){ float d=texture2D(z,v).g; vec4 s=texture2D(t,v)*.2; float w=.2; for(int i=1;i<5;i++) for(int j=-1;j<2;j+=2){ vec2 p=v+px*float(i*j)*1.4; float k=.16*exp(-float(i*i)*.09-abs(texture2D(z,p).g-d)/(d*.07+.0008)); s+=texture2D(t,p)*k; w+=k; } gl_FragColor=s/w; }`, { t: { value: null }, z: { value: null }, px: { value: new THREE.Vector2() } });
@@ -262,8 +273,8 @@ export class Post {
     const { pre, dn, up, fin, m, n } = this, F = fin.uniforms, ricco = this.aos && this.q2; F.uAO.value = this.aos ? .92 : 0; F.uAr.value = this.aos && this.ariaK ? 1 : 0; F.uSp.value = ricco && this.speK ? this.speK : 0; F.uDof.value.z = this.aos ? this.dof || 0 : 0;
     if (this.aos) {
       const [A, B, C, D, E] = this.aos, W = A.width, H = A.height, e = cam.projectionMatrix.elements, dz = this.rt.depthTexture, pv = x => x.value.set(1 / e[0], 1 / e[5], cam.near, cam.far), sf = (src, tmp, kx = 1, ky = 1) => { const s = this.sf.uniforms; s.z.value = A.texture; s.t.value = src.texture; s.px.value.set(kx / W, 0); this.pass(this.sf, tmp); s.t.value = tmp.texture; s.px.value.set(0, ky / H); this.pass(this.sf, src); };
-      this.ao.uniforms.d.value = dz; pv(this.ao.uniforms.p); this.ao.uniforms.px.value.set(1 / this.w, 1 / this.h); this.pass(this.ao, A); this.ab.uniforms.t.value = A.texture; this.ab.uniforms.px.value.set(1 / W, 0); this.pass(this.ab, B); this.ab.uniforms.t.value = B.texture; this.ab.uniforms.px.value.set(0, 1 / H); this.pass(this.ab, A); F.ao.value = A.texture; F.dz.value = dz; pv(F.pp);
-      if (F.uAr.value) { const u = this.aria.uniforms, s = this.sole; u.d.value = dz; pv(u.p); u.uW.value.copy(cam.matrixWorld); u.ro.value.setFromMatrixPosition(cam.matrixWorld); u.uPassi.value = this.q2 > 1 ? 24 : 15; const sm = s?.shadow.map?.texture; u.sm.value = sm || null; if (sm) u.sM.value.copy(s.shadow.matrix); else u.cL.value.setRGB(0, 0, 0); this.pass(this.aria, C); sf(C, B); F.ar.value = C.texture; }
+      this.ao.uniforms.d.value = dz; this.ao.uniforms.uN.value = this.q2 ? 12 : 8; pv(this.ao.uniforms.p); this.ao.uniforms.px.value.set(1 / this.w, 1 / this.h); this.pass(this.ao, A); this.ab.uniforms.t.value = A.texture; this.ab.uniforms.px.value.set(1 / W, 0); this.pass(this.ab, B); this.ab.uniforms.t.value = B.texture; this.ab.uniforms.px.value.set(0, 1 / H); this.pass(this.ab, A); F.ao.value = A.texture; F.dz.value = dz; pv(F.pp);
+      if (F.uAr.value) { const u = this.aria.uniforms, s = this.sole; u.d.value = dz; pv(u.p); u.uW.value.copy(cam.matrixWorld); u.ro.value.setFromMatrixPosition(cam.matrixWorld); u.uPassi.value = this.q2 > 1 ? 24 : this.q2 ? 15 : 10; const sm = s?.shadow.map?.texture; u.sm.value = sm || null; if (sm) u.sM.value.copy(s.shadow.matrix); else u.cL.value.setRGB(0, 0, 0); this.pass(this.aria, C); sf(C, B); F.ar.value = C.texture; }
       if (F.uSp.value) { const u = this.spe.uniforms; u.t.value = this.rt.texture; u.d.value = dz; pv(u.p); u.pr.value.copy(cam.projectionMatrix); u.su.value.set(0, 1, 0).transformDirection(cam.matrixWorldInverse); this.pass(this.spe, D); sf(D, E, .7, 2); F.sp.value = D.texture; } }
     pre.uniforms.t.value = this.rt.texture; pre.uniforms.px.value.set(1 / this.w, 1 / this.h); this.pass(pre, m[0]);
     for (let i = 1; i < m.length; i++) { dn.uniforms.t.value = m[i - 1].texture; dn.uniforms.px.value.set(1 / m[i - 1].width, 1 / m[i - 1].height); this.pass(dn, m[i]); }

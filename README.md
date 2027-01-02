@@ -39,7 +39,7 @@ Mancano il multigiocatore e gli altri 90 piani.
 | F | Raccogli, parla, usa |
 | Rotella | Distanza della visuale |
 | Esc | Pausa e opzioni |
-| F9 | Fotogrammi al secondo |
+| F9 | FPS e ping: nascosti, mostrati, con i dettagli. Anche nelle opzioni |
 
 ## Avvio in locale
 

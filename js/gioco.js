@@ -42,7 +42,8 @@ export class Gioco {
     // gli aiuti per chi sviluppa si accendono con ?dev nell'indirizzo e si spengono con ?dev=0
     this.opt = { q: 2, man: 0, gr: 0, sens: 1, sesso: 0, fps: 0, vm: .6, ve: .8, ...this.leggi() }; { const q = new URLSearchParams(location.search); if (q.has('dev')) { this.opt.dev = q.get('dev') === '0' ? 0 : 1; this.scrivi(); } } this.stato = 'carico'; this.pausa = false; this.tempo = 0; this.resto = 0; this.attese = [];
     this.post = new Post(this.r); this.env = new Env(this.r, this.post); this.tele = new Telecamera(); this.mis = new Misura(this); this.snd = new Suoni(this); this.hud = new Hud(this); this.com = new Comandi(cv, this); this.creature = new Creature(this); this.eff = new Effetti(this); this.bott = new Bottino(this); this.fin = new Finestre(this); this.porta = new Passaggio(this); this.libro = eroi.leggi(); this.eroe = null; this.merci = {}; addEventListener('pagehide', () => this.registra(1)); document.addEventListener('visibilitychange', () => document.hidden && this.registra(1)); this.segni = new Segni(); this.mappa = new Mappa(document.getElementById('mappa')); this.dolore = 0;
-    if (!this.opt.man) [this.opt.q, this.scala] = this.gradini()[this.opt.gr] || [2, 1]; this.taglia(); addEventListener('resize', () => this.taglia());
+    // chi arriva la prima volta con una scheda integrata parte da Media a tre quarti di risoluzione. Il gradino trovato si riprende anche con la qualità scelta a mano: fino alla 0.9.2 alla riapertura tornava la risoluzione piena, e da lì non scendeva più
+    if (!('gr' in this.leggi()) && this.mis.integrata()) this.opt.gr = 4; this.opt.gr = clamp(this.opt.gr || 0, 0, this.gradini().length - 1); [this.opt.q, this.scala] = this.gradini()[this.opt.gr]; this.taglia(); addEventListener('resize', () => this.taglia());
   }
   leggi() { try { return JSON.parse(localStorage.getItem(CHIAVE)) || {}; } catch { return {}; } }
   scrivi() { try { localStorage.setItem(CHIAVE, JSON.stringify(this.opt)); } catch { /* senza memoria si gioca lo stesso */ } }
@@ -55,7 +56,7 @@ export class Gioco {
     this.env.R = [26, 34, 42, 50][q]; dettaglio(q); this.mondo?.T.fitta?.(q);
   }
   // qualità automatica: un gradino per volta, prima la risoluzione e poi il dettaglio; quando c'è margine riprova a salire
-  gradini() { return this.opt.man ? [[this.opt.q, 1], [this.opt.q, .85], [this.opt.q, .75]] : [[2, 1], [2, .85], [1, 1], [1, .85], [0, 1], [0, .85], [0, .7]]; }
+  gradini() { return this.opt.man ? [1, .85, .75, .65, .55].map(k => [this.opt.q, k]) : [[2, 1], [2, .85], [1, 1], [1, .85], [1, .75], [1, .65], [0, .85], [0, .7], [0, .55]]; }
   gradino(i) { const L = this.gradini(), g = clamp(i, 0, L.length - 1); [this.opt.q, this.scala] = L[g]; this.opt.gr = g; this.ema = .016; this.lento = this.svelto = 0; this.quiete = 3; this.taglia(); this.scrivi(); }
   qualita(q) { this.opt.man = q < 0 ? 0 : 1; this.opt.cima = 0; this.fermo = 0; this.calo = null; if (q >= 0) this.opt.q = q; this.gradino(0); }
   // sotto i 44 fotogrammi al secondo scende, tanto più in fretta quanto più è lento. Se dopo due gradini non è cambiato niente, il limite non è la scheda grafica (risparmio di batteria, schermo a 30): torna dov'era
@@ -68,7 +69,7 @@ export class Gioco {
     // chi è già sceso da un gradino appena ritentato non ci riprova più, fino alla versione dopo o finché non si sceglie la qualità a mano
     else { this.lento = Math.max(0, (this.lento || 0) - dt); if (e < .0205 && i > (o.cimaV === window.V ? o.cima || 0 : 0)) { if ((this.svelto = (this.svelto || 0) + dt) > 25) { this.salito = this.tempo; this.calo = null; this.gradino(i - 1); } } else this.svelto = 0; }
   }
-  misura() { this.opt.fps ^= 1; this.mis.accendi(); this.scrivi(); }
+  misura(v = (this.opt.fps + 1) % 3) { this.opt.fps = v; this.mis.accendi(); this.scrivi(); } // 0 niente, 1 fps e ping, 2 con i dettagli
 
   async avvia() {
     let n = 0; const H = this.hud; H.carico(Tx('Si scava'), .04); await Promise.all([initPool(), loadTextures('tex/', () => H.carico(null, .05 + .06 * ++n), this.opt.q, this.r), loadLeaves()]);

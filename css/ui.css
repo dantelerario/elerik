@@ -115,7 +115,7 @@ kbd { display: inline-block; min-width: 27px; padding: 1px 7px 2px; margin-right
 #voce.su { opacity: 1; } #voce.alto { bottom: auto; top: 128px; width: min(560px, 92vw); padding: 9px 18px 11px; } #voce.alto b { display: none; }
 #voce b { display: block; font: 400 19px/1.2 var(--t); color: var(--zolfo); margin-bottom: 3px; }
 #voce span { font: 400 22px/1.34 var(--t); }
-#fps { position: absolute; right: 14px; top: 12px; margin: 0; font: 400 14px/1.4 var(--f); text-align: right; color: var(--osso); }
+#fps { position: absolute; left: 16px; top: 12px; margin: 0; white-space: pre; font: 500 15px/1.4 var(--f); font-variant-numeric: tabular-nums; color: var(--osso); text-shadow: 0 1px 2px #000, 0 0 4px #000; }
 
 /* scelta e creazione di chi scende */
 .eroi { display: grid; gap: 2px; margin-bottom: 20px; width: 100%; max-height: 264px; overflow-y: auto; }

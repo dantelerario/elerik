@@ -1,6 +1,6 @@
 // Le cripte, primo bioma: dalla pianta di livello.js a muri, volte, arcate, scale e luci. Gli arredi stanno in arredi.js, gli ostacoli li decide la pianta.
 // Ogni zona ha le sue pietre: sacro (chiese e marmi), ossa (ossari di mattoni), acqua (cisterne e muschio), frana (gallerie scavate e puntellate).
-import { THREE, toGeo } from './gfx.js';
+import { THREE, toGeo, spezza } from './gfx.js';
 import * as BB from './build.js';
 import * as C from './case.js';
 import { Mondo } from './mondo.js';
@@ -103,7 +103,7 @@ export async function cripta(L, avanza = async () => { }, bioma = 0) {
   const Z = { n: Tx('Le cripte'), like: 'cripta', size: LATO, dng: 1, sky: { ...cielo }, piano: p }, W = new Mondo('cripta' + p, Z); void N;
   // un terreno che non si vede: dà le quote a chi le chiede
   const pezzi = []; W.terreno({ height: L.quota, slope: () => 0, splat: () => 0, size: LATO, hTex: null, lod: c => { for (const m of pezzi) m.visible = max(0, abs(m.cx - c.x) - m.ex) ** 2 + max(0, abs(m.cz - c.z) - m.ez) ** 2 < 74 * 74; } }, 1e9); W.O.cielo = L.cielo; W.O.metti(L.ostacoli); W.S = { lod() { } }; W.L = L;
-  const acque = [], polle = [], posa = (g, x, z, ex, ez) => { W.lights.push(...g.lights); W.fires.push(...g.fires); W.smoke.push(...g.smoke); for (const [q, R] of g.acque || []) polle.push([q[0], q[1], q[2], R]); if (!g.ix.length) return; const m = new THREE.Mesh(toGeo(g.bake()), W.mats().u); m.receiveShadow = true; m.matrixAutoUpdate = false; m.cx = x; m.cz = z; m.ex = ex; m.ez = ez; W.g.add(m); pezzi.push(m); };
+  const acque = [], polle = [], posa = (g, x, z, ex, ez) => { W.lights.push(...g.lights); W.fires.push(...g.fires); W.smoke.push(...g.smoke); for (const [q, R] of g.acque || []) polle.push([q[0], q[1], q[2], R]); if (!g.ix.length) return; for (const h of spezza(toGeo(g.bake()))) { const m = new THREE.Mesh(h, W.mats().u); m.receiveShadow = true; m.matrixAutoUpdate = false; m.cx = x; m.cz = z; m.ex = ex; m.ez = ez; W.g.add(m); pezzi.push(m); } };
   // pavimento di una casella. bordo: i lati chiusi, dove si fa più buio; modo: 'scacchi' alterna due marmi
   const suolo = (g, x, z, y, Q, m, bordo, o = {}) => {
     const h = T / 2, n = 2, F = (a, b) => { let v = 1; for (let i = 0; i < 4; i++) if (bordo[i]) v = min(v, .5 + .5 * clamp((h + (DX[i] ? -DX[i] * a : -DZ[i] * b)) / 1.6)); return v * (.86 + .2 * noise2((x + a) * .31, (z + b) * .31)); };
