@@ -9,7 +9,7 @@ import { nebbia, raggi, acqua } from './nebbia.js';
 import { Corvi, Cane } from './fauna.js';
 import { Actor } from './models.js';
 import { Mondo } from './mondo.js';
-import { ARREDI, cassa, coperchio } from './arredi.js';
+import { ARREDI, cassa, coperchio, M as mat } from './arredi.js';
 import * as B from './borgo.js';
 import { monti } from './orizzonte.js';
 import { rng, hex, hyp, TAU, noise2 } from './util.js';
@@ -198,6 +198,10 @@ export async function paese(avanza = async () => { }, q = 2) {
   g = W.geo(); BB.arch(g, 0, MURO, 0, 1.15, 'stoneD'); for (const s of [-1, 1]) BB.brazier(g, s * 4.6, W.h(s * 4.6, MURO - 3), MURO - 3, 1.1); g.push(0, W.h(0, MURO + 5), MURO + 5); for (let i = 0; i < 9; i++) g.box((i - 4) * .8, .5 + .4 * Math.sin(i * 2), Math.sin(i * 5) * .8, .7, .7 + .3 * Math.sin(i * 3), .8, 'rock', { r: [i, i * 2, i * .7], b: .16 }); g.col.push({ t: 0, x: 0, z: MURO + 3.4, hx: 6, hz: .6, a: 0, y0: -9, y1: 40, vetro: 1 }, ...[-1, 1].map(s => ({ t: 0, x: s * 5.6, z: MURO + 1.4, hx: .5, hz: 2.4, a: 0, y0: -9, y1: 40, vetro: 1 }))); g.pop(); W.posa(g);
 
   for (const [x, z] of [[-6.6, 10.6], [-4.2, 9.9], [-9, 11.6]]) { fantoccio(W, x, z); presi.push([x, z, 1.5]); }
+  // il cortile dove si provano armi e magie: una riga di pietra chiara a filo del selciato dice dove comincia, e la paglia dei fantocci è finita per terra
+  W.cortile = [[-13.6, -2.7, 8, 14.4], [-9.4, -2.7, 14.3, 16.4]];
+  { const q = rng(23), g = W.geo(), CHIARA = mat(0xd8ccb0, 25, .8); for (const [a, b, c, d] of [[-9.4, 16.4, -2.7, 16.4], [-2.7, 16.4, -2.7, 14.5], [-12.7, 8.5, -9.7, 8.5]]) { const l = hyp(a, b, c, d), n = Math.round(l / .62), ry = Math.atan2(c - a, d - b) + Math.PI / 2; for (let i = 0; i < n; i++) { const t = (i + .5) / n, x = a + (c - a) * t, z = b + (d - b) * t; g.push(x, W.h(x, z) + .03, z, ry); g.box(0, 0, 0, l / n / 2 - .02, .045, .1 + q() * .015, CHIARA, { b: .014 }); g.pop(); } }
+    for (let i = 0; i < 260; i++) { const [fx, fz] = [[-6.6, 10.6], [-4.2, 9.9], [-9, 11.6]][i % 3], a = q() * TAU, k = .2 + 1.9 * q() * q(), x = fx + Math.sin(a) * k, z = fz + Math.cos(a) * k, b = q() * TAU, l = .09 + q() * .16, y = W.h(x, z) + .035 + q() * .02; g.beam([x - Math.sin(b) * l, y, z - Math.cos(b) * l], [x + Math.sin(b) * l, y + q() * .02, z + Math.cos(b) * l], .009, 'hay', .006); } W.posa(g, false); }
 
   // bosco spoglio: fitto fuori dal muro, qualche albero dentro
   await avanza('Cresce il bosco', .55); const S = W.S = new Scatter(40), im = [uber({ uv: 1, rim: .3, fragPars: 'uniform float uCamD;', frag: VELO }), leafMat()], col = [];

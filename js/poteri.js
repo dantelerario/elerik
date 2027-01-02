@@ -8,7 +8,7 @@ export const elemento = (s, m) => m.el || s.el || 'fis';
 const cuore = u => u.y + Math.min(1.25, u.h * CUORE);
 
 export const POTERI = {
-  bersagli() { return this.tregua ? [] : this.vivi.filter(u => !u.morto && u.vita > 0); },
+  bersagli() { return this.vivi.filter(u => !u.morto && u.vita > 0); },
   // chi sta più vicino alla linea di mira, entro l metri e a radianti
   mirato(s, l = 30, a = .3) {
     if (s.preso && !s.preso.morto && s.preso.vita > 0 && hyp(s.preso.x, s.preso.z, s.x, s.z) < l + 1) return s.preso; const p = s.punto, y = p ? Math.atan2(p.x - s.x, p.z - s.z) : s.yaw; let b = null, bv = 1e9;

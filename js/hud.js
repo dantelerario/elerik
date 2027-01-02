@@ -35,7 +35,7 @@ ${d?.portale ? `<button class="vai" id="vai">${Tx('Entra a Malpasso')}</button><
 
   gioco() { $('menu').hidden = true; $('hud').hidden = false; this.barra(); this.G.mis.accendi(); document.activeElement?.blur?.(); }
   // ---------- la discesa ----------
-  sotto(si) { this.giu = si; $('abil').classList.toggle('tregua', !si); $('mappa').hidden = !si; $('meta').hidden = true; this.grande(false); $('capo').hidden = true; $('bersaglio').hidden = true; this.capoU = this.bersU = null; for (const e of $('numeri').children) e.className = ''; this.barra(); }
+  sotto(si) { this.giu = si; $('mappa').hidden = !si; $('meta').hidden = true; this.grande(false); $('capo').hidden = true; $('bersaglio').hidden = true; this.capoU = this.bersU = null; for (const e of $('numeri').children) e.className = ''; this.barra(); }
   // la barra: catena, armi, cura, oggetti indossati, pozione
   barra(forza) {
     const K = this.G.io?.at.kit; if (!K || this.fatta === K && !forza) return; this.fatta = K; const c = m => { const e = m.el || K.el; return e && e !== 'fis' ? `;--c:#${ELEM[e].c.toString(16).padStart(6, '0')}` : ''; };
@@ -65,6 +65,7 @@ ${d?.portale ? `<button class="vai" id="vai">${Tx('Entra a Malpasso')}</button><
   volano(dt) { if (!this.num) return; const c = this.G.tele.cam, p = this._p ||= new THREE.Vector3(); for (const q of this.num) { if (q.t <= 0) continue; if ((q.t -= dt) <= 0) { q.e.className = ''; continue; } p.set(q.x, q.y + (.9 - q.t) * 1.1, q.z).project(c); if (p.z > 1) { q.e.style.opacity = 0; continue; } q.e.style.opacity = Math.min(1, q.t * 3); q.e.style.transform = `translate(${((p.x * .5 + .5) * innerWidth).toFixed(1)}px,${((.5 - p.y * .5) * innerHeight).toFixed(1)}px) translate(-50%,-50%)`; } }
   vita(dt) {
     const s = this.G.io.s, a = this.G.io.at, v = Math.ceil(s.vita ?? 1000), m = s.vitaMax || 1000; if (v !== this.vv || m !== this.vm) { const k = Math.max(0, v / m); $('vita').style.setProperty('--k', k); $('vn').textContent = v; $('vita').classList.toggle('poca', k < .3); this.vv = v; this.vm = m; } this.vl = Math.max(v / m, (this.vl ?? 1) - dt * .35); $('vita').style.setProperty('--l', this.vl.toFixed(3));
+    { const t = !!s.tregua; if (t !== this.trg) { this.trg = t; $('abil').classList.toggle('tregua', t); } }
     for (const k of ['sta', 'mana']) { const v = Math.floor(s[k] ?? 0), m = s[k + 'Max'] || 100, t = v + '|' + m; if (t === this[k + 'V']) continue; this[k + 'V'] = t; const e = $(k); e.style.setProperty('--k', (s[k] / m).toFixed(3)); e.lastElementChild.textContent = v; }
     { const L = this.G.lettura, e = $('lettura'); if (!!L === e.hidden) e.hidden = !L; if (L) e.style.setProperty('--k', L.t / L.T); }
     if (this.slot) for (const q of this.slot) { const m = q.k < 10 && a.kit.ab[q.k], poz = q.k > 9, t = poz ? q.k > 11 ? 0 : Math.max(0, ((q.k > 10 ? this.G.sorsoMT : this.G.sorsoT) || 0) - this.G.tempo) : q.k > 1 && m ? attesa(a, q.k) : 0, w = Math.ceil(t * 10), no = !!m && q.k > 1 && !basta(s, m); if (no !== q.no) { q.no = no; q.e.classList.toggle('senza', no); } if (w === q.v) continue; if (q.v > 0 && w === 0) { q.e.classList.remove('pronta'); void q.e.offsetWidth; q.e.classList.add('pronta'); } q.v = w; q.i.style.setProperty('--r', t > 0 ? t / (poz ? 12 : ricarica(a, m)) : 0); q.t.textContent = t > 0 ? t > 1 ? Math.ceil(t) : t.toFixed(1) : ''; q.e.classList.toggle('attesa', t > 0); }

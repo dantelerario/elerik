@@ -17,7 +17,9 @@ export const scossa = m => (m.danno || 0) * 3.2 + (m.forte || 0) * 3 + (m.stordi
 // quanto dura la ricarica di m per chi ha a.ric (0,2 = un quinto più svelta)
 export const ricarica = (a, m) => m.rec / (1 + a.ric);
 
-// dove c'è tregua (il paese) non partono né attacchi né magie: restano il movimento e Fiato, la cura personale. Dice se ha tolto qualcosa
+// il paese è in tregua tranne nel cortile dei fantocci: un elenco di rettangoli [x0, x1, z0, z1]. Sotto il paese il cortile non c'è, e si combatte ovunque
+export const inTregua = (cortile, x, z) => !!cortile && !cortile.some(q => x > q[0] && x < q[1] && z > q[2] && z < q[3]);
+// dove c'è tregua non partono né attacchi né magie: restano il movimento e Fiato, la cura personale. Dice se ha tolto qualcosa
 export const tregua = c => { const v = !!c.attacca || c.chiede > 1 && c.chiede !== 6; c.attacca = false; if (v && c.chiede !== 6) c.chiede = 0; return v; };
 // avanza la mossa in corso. vuole: tasto dell'attacco tenuto; chiede: abilità richiesta in questo passo (2-9, 0 nessuna)
 // restituisce 'inizio' quando parte una mossa, 'colpo' nell'istante di un impatto (a.fatti dice quale), 'manca' se non c'è di che pagarla (a.manca dice che cosa)

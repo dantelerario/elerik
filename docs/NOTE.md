@@ -1,6 +1,6 @@
 # Note di progetto
 
-Aggiornate alla versione 0.9.4, 2 gennaio 2027.
+Aggiornate alla versione 0.9.5, 2 gennaio 2027.
 
 ## Scelte di Dante
 - **Multigiocatore:** un server Node, fino a 20 persone. Il gioco da soli gira tutto nel browser, e i suoi personaggi si usano solo da soli.
@@ -12,7 +12,7 @@ Aggiornate alla versione 0.9.4, 2 gennaio 2027.
 - **Aiuti:** la strada segnata e l'indicatore della sala del guardiano sono solo per chi sviluppa.
 - **Portale:** pergamene che si comprano o si trovano, per tornare in paese a vendere o a staccare.
 - **Caratteristiche:** forza, destrezza, intelligenza, vita, con punti da mettere a ogni livello; il gioco segue quell'impostazione, come nei vari Diablo.
-- **Paese:** niente attacchi né magie.
+- **Paese:** niente attacchi né magie, tranne accanto ai fantocci, dove si prova tutto.
 - **Passo:** ci si muove camminando; si corre solo con lo scatto, che va veloce quanto la corsa di prima (6,6 m/s) e consuma più stamina.
 - **Stamina** per scatto e abilità delle armi; **mana** per le abilità delle armi che lanciano magie.
 - **Combattimenti** più tattici e difficili, **bottino** più raro.
@@ -75,7 +75,7 @@ Aggiornate alla versione 0.9.4, 2 gennaio 2027.
 - **Portale.** `passaggio.js` disegna l'arco e ciò che si vede dentro. In `gioco.js`: `legge`, `attraversa`, `ritorna`; `sospeso` tiene in memoria il piano lasciato, `h.disc.portale` lo segna nel salvataggio.
 - **Finestre.** `finestre.js`: zaino, abilità, mercanti, forziere, creazione. Aprendole il gioco da soli si ferma.
 - **Il borgo:** `borgo.js` ha gli edifici (muri con intonaco caduto, finestre, porte, tetti, scale, passaggi coperti, torre, portico) e ogni pezzo porta con sé i suoi ostacoli; `paese.js` li mette in pianta. Ciò che è minuto e non fa ombra va in `g.fini`, che sulle schede deboli si nasconde da lontano. `orizzonte.js` disegna i monti.
-- In paese gira la stessa mischia di sotto, ma con `tregua`: `tregua()` in `mosse.js` toglie attacchi e abilità a ciò che chiede chi gioca, e `bersagli()` non restituisce nessuno. Restano Fiato, schivata, salto, pozioni. I fantocci sono arredo; le prove spengono la tregua e li usano ancora come bersagli.
+- In paese gira la stessa mischia di sotto, ma fuori dal cortile dei fantocci (`W.cortile` in `paese.js`, segnato da una riga di pietra chiara) c'è tregua: `inTregua()` in `mosse.js` dice dove, `tregua()` toglie attacchi e abilità a ciò che chiede chi gioca. Restano Fiato, schivata, salto, pozioni. La tregua sta su chi gioca (`s.tregua`), così in rete varrà persona per persona.
 - **Un livello** nasce da seme e numero. `piante.js` descrive le forme delle stanze (parti, scale, quote), `livello.js` le posa, le collega, le arreda e dà ostacoli e gruppi; alla fine cammina tutto il livello e toglie gli arredi che chiudono una porta o un forziere (`sgombra`). `cripta.js` disegna muri, volte e arcate, `arredi.js` gli arredi. Lo stesso seme dà lo stesso livello, quindi per salvarlo basta il seme più l'elenco di chi è caduto. `GEN` in `livello.js` cambia quando un seme vecchio non darebbe più lo stesso livello: chi dormiva riparte dall'inizio del piano.
 - **Aggiungere una forma:** una voce in `FORME` e un caso in `arreda()`. Le costole delle volte scendono agli incroci delle campate: lì serve un muro, una colonna o la spalla di un'arcata. `tools/prove/dungeon.mjs` lo controlla.
 - **Cammino** (`lento` in `rig.js`): chi gioca, finché non scatta, usa solo il ciclo del cammino, con un piede sempre a terra, fino a circa 3 m/s. Nemici e abitanti passano al trotto già da 1,8, come prima.
@@ -134,6 +134,7 @@ Browser senza scheda grafica: valgono calcolo, triangoli e confronti fra version
 - Tasti riassegnabili: la tabella `AZIONI` in `comandi.js` è pronta, manca la finestra.
 
 ## Versioni
+- **0.9.5** Accanto ai fantocci, e solo lì, in paese si provano armi e magie: il cortile ai piedi della torre ha una riga di pietra chiara a terra, entrando si accende la barra e un avviso lo dice.
 - **0.9.4** Fotogramma molto più leggero sulle schede integrate, misurato sul computer di Dante: le tabelle delle materie escono dallo shader, la risoluzione ridotta si riprende alla riapertura, effetti finali più leggeri a Media. FPS e ping a schermo (F9 o opzioni).
 - **0.9.3** In paese non si attacca e non si lanciano magie: un avviso lo dice, le caselle delle abilità sono spente. Restano Fiato, pozioni, schivata e salto. I fantocci ora sono solo arredo.
 - **0.9.2** Si cammina: 2,4 m/s invece di 6,6, con un cammino vero al posto del trotto. Lo scatto scende da 9,6 a 6,6 m/s e consuma metà stamina in più. Chi smette di correre rallenta in qualche passo; telecamera e frenata tarate sulle velocità nuove. Arcieri, adepti e salmodianti indietreggiano più piano (metà del loro passo invece di sette decimi), altrimenti camminando non si raggiungevano.

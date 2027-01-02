@@ -84,7 +84,7 @@ h2 { margin: 0 0 22px; font: 400 52px/1 var(--ts); }
 #abil q { position: absolute; right: 3px; top: 2px; font: 600 11.5px/1.2 var(--f); quotes: none; text-shadow: 0 1px 2px #000; font-variant-numeric: tabular-nums; } #abil .sta q { color: #e2d568; } #abil .mana q { color: #8fb8ff; } #abil .senza:not(.attesa) span { opacity: .3; } #abil .senza q { color: #ff8068; }
 #abil .sorsoM { color: #7fb0f4; } #abil .carta { color: #ffd9a0; } #abil :is(.sorsoM, .carta) b { position: absolute; right: 3px; top: 1px; font: 600 14px/1.2 var(--f); color: var(--osso); }
 #abil .pronta { animation: pronta .45s; }
-#abil.tregua li:not(.cura, .sorso, .sorsoM, .carta) { opacity: .34; filter: grayscale(.8); } /* in paese non si combatte */
+#abil.tregua li:not(.cura, .sorso, .sorsoM, .carta) { opacity: .34; filter: grayscale(.8); } /* in paese si combatte solo accanto ai fantocci */
 @keyframes pronta { 0% { box-shadow: 0 0 0 2px var(--zolfo), 0 0 18px var(--zolfo); } }
 #mappa { position: absolute; right: 18px; top: 18px; opacity: .86; }
 #mappa.grande { background: rgb(8 10 15 / .74); right: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); opacity: .94; }
