@@ -39,7 +39,7 @@ export class Giocatore {
       if ((m.centro || m.vola || m.gesto === 'slam' && m.arco) && !m.onda) this.schianto(G, m);
     }
     // frenata dallo scatto: il piede gratta la terra
-    { const v = Math.hypot(s.vx, s.vz), L = Math.hypot(c.x, c.z); if (s.terra && !s.cap && v > 5.5 && this.va > 7.2 && (L < .1 || (s.vx * c.x + s.vz * c.z) / v < -.2)) { if (!this.gratta) { G.snd.suona('rotola', { v: .35, r: 1.5 }); this.gratta = .22; } } if (this.gratta > 0) { this.gratta = Math.max(0, this.gratta - dt); this.polvere(G, 1); } this.va = v > (this.va || 0) ? v : Math.max(v, (this.va || 0) - 14 * dt); }
+    { const v = Math.hypot(s.vx, s.vz), L = Math.hypot(c.x, c.z); if (s.terra && !s.cap && v > 3.8 && this.va > 5.6 && (L < .1 || (s.vx * c.x + s.vz * c.z) / v < -.2)) { if (!this.gratta) { G.snd.suona('rotola', { v: .35, r: 1.5 }); this.gratta = .22; } } if (this.gratta > 0) { this.gratta = Math.max(0, this.gratta - dt); this.polvere(G, 1); } this.va = v > (this.va || 0) ? v : Math.max(v, (this.va || 0) - 14 * dt); }
     // polvere sotto i passi
     const v = Math.hypot(s.vx, s.vz); if (s.terra && !s.cap && v > 3) { this.str = (this.str || 0) + v * dt; if (this.str > (s.corre ? 1.3 : 2.1)) { this.str = 0; this.polvere(G, s.corre ? 2 : 1); } }
     return e || k;
@@ -56,7 +56,7 @@ export class Giocatore {
     const s = this.s, p = this.p, a = this.a, r = a.rig, x = lerp(p.x, s.x, k), y = lerp(p.y, s.y, k), z = lerp(p.z, s.z, k), yaw = p.yaw + angDiff(p.yaw, s.yaw) * k; this.pos.set(x, y, z);
     a.g.position.set(x, y, z); a.g.rotation.y = yaw; const wy = this.py == null || dt < 1e-4 ? 0 : clamp(angDiff(this.py, yaw) / dt, -9, 9); this.py = yaw;
     const c = Math.cos(yaw), n = Math.sin(yaw), vx = (s.x - p.x) * 60, vz = (s.z - p.z) * 60; // velocità vera: contro un muro i piedi non corrono
-    r.war = s.guardia > 0 && !s.morto && !s.corre ? 1 : 0; r.air = s.terra ? 0 : 1; r.vy = s.vy; r.ozio = 1;
+    r.war = s.guardia > 0 && !s.morto && !s.corre ? 1 : 0; r.air = s.terra ? 0 : 1; r.vy = s.vy; r.ozio = 1; r.lento = !s.corre;
     const g = angDiff(yaw, tele.yaw); r.lkY = Math.abs(g) < 1.7 && !s.cap && !tele.ferma ? g : 0; r.lkP = Math.abs(g) < 1.7 && !tele.ferma ? -tele.pitch * .7 : 0;
     r.suolo = s.terra && !s.cap ? this._su ||= (u, v) => { const q = this.a.sc, C = Math.cos(this.py), N = Math.sin(this.py), P = this.pos; return (this.G.mondo.O.suolo(P.x + (u * C + v * N) * q, P.z + (v * C - u * N) * q, P.y + .2) - P.y) / q; } : null;
     a.update(dt, vx * c - vz * n, vx * n + vz * c, 1, true, wy);

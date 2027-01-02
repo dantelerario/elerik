@@ -23,7 +23,7 @@ Mancano il multigiocatore e gli altri 90 piani.
 | W A S D | Muoviti |
 | Mouse | Guarda e mira |
 | Clic sinistro, 1 | Attacca, anche tenendo premuto |
-| Maiusc | Scatta, finché c'è stamina |
+| Maiusc | Scatta, finché c'è stamina. Senza, si cammina |
 | V, clic destro | Schiva, 30 di stamina. Senza una direzione si rotola all'indietro |
 | Spazio | Salta |
 | 2 3 4 5, oppure Q E R T | Abilità delle armi |

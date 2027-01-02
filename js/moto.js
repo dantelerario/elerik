@@ -1,12 +1,12 @@
-// REGOLE. Come ci si muove: corsa, salto, schivata, stamina. Solo numeri: lo stesso passo gira nel browser e nel server.
+// REGOLE. Come ci si muove: cammino, scatto, salto, schivata, stamina. Solo numeri: lo stesso passo gira nel browser e nel server.
 import { clamp, damp, angDiff } from './util.js';
 import { RISERVE } from './doti.js';
 
 export const PASSO = 1 / 60; // le regole avanzano sempre di questo tempo, qualunque sia lo schermo
 export const CORPO = { r: .34, h: 1.8 };
 export const MOTO = {
-  corsa: 6.6, guardia: 5.6, indietro: .7, // metri al secondo; con l'arma alta si va più piano, all'indietro ancora di più
-  scatto: { v: 9.6, costo: 8, lotta: 15, soglia: 20 }, // correre a tutta consuma stamina al secondo, il doppio in combattimento; finita, non si riparte sotto la soglia
+  cammina: 2.4, indietro: .8, // metri al secondo, anche con l'arma alta; all'indietro, in guardia, si va più piano
+  scatto: { v: 6.6, costo: 12, lotta: 22, soglia: 20 }, // si corre solo così: consuma stamina al secondo, quasi il doppio in combattimento; finita, non si riparte sotto la soglia
   salto: 6.1, peso: 18, cade: 25, // il salto arriva a un metro; scendendo si pesa di più, così è più deciso
   grazia: .1, attesa: .13, // si salta ancora un istante dopo il bordo, e un tasto premuto appena prima di toccare terra vale
   capriola: { t: .74, strada: 6, salvo: .5, costo: 30, perfetta: .2 }, // durata, metri, secondi in cui i colpi passano a vuoto, stamina spesa; schivare un colpo in questi primi istanti è una schivata perfetta
@@ -39,7 +39,7 @@ export function muovi(s, c, W, dt = PASSO) {
     s.vx = s.spinta.x * s.spinta.t * 4; s.vz = s.spinta.z * s.spinta.t * 4; if ((s.spinta.t -= dt) <= 0) s.spinta = null;
   } else if (s.slancio) { s.vx = s.slancio.x * s.slancio.v; s.vz = s.slancio.z * s.slancio.v;
   } else {
-    const inGuardia = s.guardia > 0 && !s.corre, avanti = mx * Math.sin(c.mira) + mz * Math.cos(c.mira), v = (s.corre ? S.v : inGuardia ? MOTO.guardia : MOTO.corsa) * (inGuardia && avanti < -.3 * L ? MOTO.indietro : 1) * s.freno * (s.passo || 1) * (s.svelto || 1), veloce = Math.hypot(s.vx, s.vz), k = !s.terra ? 2.6 : s.corre ? 7 : L ? 13 : veloce > MOTO.corsa + .6 ? 8 : 15;
+    const inGuardia = s.guardia > 0 && !s.corre, avanti = mx * Math.sin(c.mira) + mz * Math.cos(c.mira), v = (s.corre ? S.v : MOTO.cammina) * (inGuardia && avanti < -.3 * L ? MOTO.indietro : 1) * s.freno * (s.passo || 1) * (s.svelto || 1), veloce = Math.hypot(s.vx, s.vz), k = !s.terra ? 2.6 : s.corre ? 7 : s.freno === 1 && veloce > MOTO.cammina * 1.7 ? 8 : L ? 13 : 15; // chi smette di correre rallenta in qualche passo
     s.vx = damp(s.vx, mx * v, k, dt); s.vz = damp(s.vz, mz * v, k, dt);
     const verso = inGuardia ? c.mira : L > .1 ? Math.atan2(mx, mz) : null; if (verso != null) s.yaw += angDiff(s.yaw, verso) * (1 - Math.exp(-(inGuardia ? 18 : 12) * dt));
     if (c.salta) s.vuole = MOTO.attesa; if (s.vuole > 0 && (s.terra || s.bordo > 0)) { s.vy = MOTO.salto; s.terra = false; s.vuole = s.bordo = 0; evento = 'salto'; }

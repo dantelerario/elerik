@@ -176,7 +176,7 @@ for (const k in ARMI) for (const m of [...ARMI[k].ab || [], ...ARMI[k].abs || []
 // do: su quali pezzi si trova
 export const DONI = {
   ombra: S({ n: Tx('Passo nell’ombra'), ic: 'ombra', do: ['stivali'], testo: Tx('Compari undici metri più avanti.'), gesto: 'svelto!', t: .35, colpo: .2, salto: 11, rec: 15 }),
-  vento: S({ n: Tx('Vento alle spalle'), ic: 'vento', do: ['stivali'], testo: Tx('Corri il 40% più forte per otto secondi.'), gesto: 'svelto!', t: .4, colpo: .25, furia: { t: 8, passo: 1.4 }, rec: 24 }),
+  vento: S({ n: Tx('Vento alle spalle'), ic: 'vento', do: ['stivali'], testo: Tx('Ti muovi il 40% più in fretta per otto secondi.'), gesto: 'svelto!', t: .4, colpo: .25, furia: { t: 8, passo: 1.4 }, rec: 24 }),
   velo: S({ n: Tx('Velo'), ic: 'fumo', do: ['mantello'], testo: Tx('Nessuno ti vede per quattro secondi. Il primo colpo che dai vale doppio.'), gesto: 'svelto!', t: .45, colpo: .3, velo: 4, rec: 30 }),
   corvi: S({ n: Tx('Stormo'), ic: 'corvi', do: ['mantello'], testo: Tx('Sei corvi d’ombra si avventano su chi stai guardando.'), gesto: 'benedici!', t: .55, colpo: .32, tiro: { k: 'omb', v: 17, r: .3, n: 6, apre: 2.4, segue: 5, portata: 34 }, danno: .4, el: 'omb', rec: 18 }),
   pietra: S({ n: Tx('Pelle di pietra'), ic: 'corazza', do: ['busto', 'gambe'], testo: Tx('Assorbe il 35% della tua vita per otto secondi.'), gesto: 'scudo!', t: .6, colpo: .3, scudo: [.35, 8], rec: 28 }),

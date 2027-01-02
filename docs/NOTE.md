@@ -1,6 +1,6 @@
 # Note di progetto
 
-Aggiornate alla versione 0.9.1, 2 gennaio 2027.
+Aggiornate alla versione 0.9.2, 2 gennaio 2027.
 
 ## Scelte di Dante
 - **Multigiocatore:** un server Node, fino a 20 persone. Il gioco da soli gira tutto nel browser, e i suoi personaggi si usano solo da soli.
@@ -12,6 +12,7 @@ Aggiornate alla versione 0.9.1, 2 gennaio 2027.
 - **Aiuti:** la strada segnata e l'indicatore della sala del guardiano sono solo per chi sviluppa.
 - **Portale:** pergamene che si comprano o si trovano, per tornare in paese a vendere o a staccare.
 - **Caratteristiche:** forza, destrezza, intelligenza, vita, con punti da mettere a ogni livello; il gioco segue quell'impostazione, come nei vari Diablo.
+- **Passo:** ci si muove camminando; si corre solo con lo scatto, che va veloce quanto la corsa di prima (6,6 m/s) e consuma più stamina.
 - **Stamina** per scatto e abilità delle armi; **mana** per le abilità delle armi che lanciano magie.
 - **Combattimenti** più tattici e difficili, **bottino** più raro.
 - **Fasi approvate:** 1 motore pulito; 2 gioco minimo da soli con 10 livelli; 3 multigiocatore e PvP; 4 gli altri 90 livelli.
@@ -21,8 +22,8 @@ Aggiornate alla versione 0.9.1, 2 gennaio 2027.
 - **Ora del paese:** il tempo passa (un giorno dura 48 minuti, con sole, velature, nebbia e pioggia), e sotto terra si ferma; risalendo è un'altra ora. Nelle opzioni si può tenere sempre notte (`orario()` in `gioco.js`). Fino alla 0.6 era sempre notte. Scelta mia.
 - La luce che sale da sotto è giallo zolfo, diversa dal blu della notte e dall'arancio dei fuochi.
 - Telecamera alle spalle, un poco a destra, con il mouse preso dal gioco. A riposo il corpo guarda dove corre; con l'arma in uso guarda dove si mira.
-- Corsa 6,6 m/s, in guardia 5,6. Salto di circa un metro. Capriola: 0,74 s, circa 6 m, colpi a vuoto per 0,5 s, 30 di stamina.
-- **Stamina:** una sola riserva per scatto (8 al secondo, 15 in combattimento), schivata (30) e abilità fisiche (9 più 1,1 per secondo di ricarica). Torna a 14 al secondo, dopo tre quarti di secondo di quiete. Parte da 100. La schivata non era nella richiesta: l'ho messa nella stessa riserva perché spendere tutto in attacchi lasci scoperti.
+- Cammino 2,4 m/s, anche con l'arma alta; all'indietro, in guardia, 1,9. Scatto 6,6. Fino alla 0.9.1 erano 6,6, 5,6, 3,9 e 9,6. I 2,4 metri al secondo sono una scelta mia (`cammina` in `moto.js`): sono un passo svelto, e sopra i 3 circa non sembra più cammino. Alternando scatto e cammino si tengono 4,6 m/s di media. Salto di circa un metro. Capriola: 0,74 s, circa 6 m, colpi a vuoto per 0,5 s, 30 di stamina.
+- **Stamina:** una sola riserva per scatto (12 al secondo, 22 in combattimento: otto secondi o quattro e mezzo con la riserva piena; fino alla 0.9.1 erano 8 e 15), schivata (30) e abilità fisiche (9 più 1,1 per secondo di ricarica). Torna a 14 al secondo, dopo tre quarti di secondo di quiete. Parte da 100. La schivata non era nella richiesta: l'ho messa nella stessa riserva perché spendere tutto in attacchi lasci scoperti.
 - **Mana:** parte da 100, torna a 3,4 al secondo (due volte e mezza tanto fuori dal combattimento), e ogni colpo di base con un'arma magica ne rende 2. Un'abilità costa 8 più 1,3 per secondo di ricarica. L'attacco di base e la cura (6) non costano niente.
 - **Caratteristiche** (`doti.js`): si parte da 10 in tutte, 5 punti a livello, primo livello compreso. Forza: +1% di danno con spadone, maglio, ascia, mazza, scudo e +2 di difesa. Destrezza: +1% con lancia, archi, balestre, pugnali, +0,15% di critici, stamina più svelta. Intelligenza: +1% con bastoni, scettri, bacchette, tomi, reliquie, +4 di mana e ripresa. Vitalità: +16 di vita, +1 di stamina. Spada, falce e torcia usano la più alta fra quelle che accettano. Il livello da solo dà 22 di vita.
 - **Requisiti:** armi e vesti chiedono una caratteristica (ferro forza, cuoio destrezza, tela intelligenza). Se manca non vietano: rendono il 3% in meno per punto, fino al 60%. Nei Diablo è un divieto; qui no, perché dopo una morte ci si veste con quello che si trova.
@@ -76,6 +77,7 @@ Aggiornate alla versione 0.9.1, 2 gennaio 2027.
 - In paese gira la stessa mischia di sotto, con i fantocci come bersagli.
 - **Un livello** nasce da seme e numero. `piante.js` descrive le forme delle stanze (parti, scale, quote), `livello.js` le posa, le collega, le arreda e dà ostacoli e gruppi; alla fine cammina tutto il livello e toglie gli arredi che chiudono una porta o un forziere (`sgombra`). `cripta.js` disegna muri, volte e arcate, `arredi.js` gli arredi. Lo stesso seme dà lo stesso livello, quindi per salvarlo basta il seme più l'elenco di chi è caduto. `GEN` in `livello.js` cambia quando un seme vecchio non darebbe più lo stesso livello: chi dormiva riparte dall'inizio del piano.
 - **Aggiungere una forma:** una voce in `FORME` e un caso in `arreda()`. Le costole delle volte scendono agli incroci delle campate: lì serve un muro, una colonna o la spalla di un'arcata. `tools/prove/dungeon.mjs` lo controlla.
+- **Cammino** (`lento` in `rig.js`): chi gioca, finché non scatta, usa solo il ciclo del cammino, con un piede sempre a terra, fino a circa 3 m/s. Nemici e abitanti passano al trotto già da 1,8, come prima.
 - **Mischia** (`nemici.js`): si avanza con `passo` e si leggono gli eventi in `ev`. `creature.js` li trasforma in gesti e suoni, `gioco.js` in interfaccia. In rete gli stessi eventi arriveranno dal server.
 - **Mappa di luce** (`luce.js`): fino a 1024 punti per lato, con la quota del pavimento nel canale alfa. Un livello intero sta in una sola mappa a 40 centimetri per punto.
 - **Materie** (`tools/trame`, `js/gfx.js`): `fonti.py` scarica le 39 scansioni (elenco e autori nel README), `materie.py` le riduce a grigi neutri con altezza, rilievo, ruvidità e ombra, `fai.py` le scrive nei fogli di `tex/`: 35 strati da 1024 punti (i primi trenta hanno il significato di prima; 30 intonaco scrostato, 31 pietrame a secco, 32 conci consumati, 33 lastra, 34 pellaccia) e dieci grane da 512. Il colore viene sempre dai vertici. Per rifare tutto: `python3 tools/trame/fonti.py` una volta, poi `python3 tools/trame/fai.py`.
@@ -109,22 +111,25 @@ Browser senza scheda grafica: valgono calcolo, triangoli e confronti fra version
 - 0.9.1: memoria delle trame 123 MB a ogni qualità. Ad Alta la levigatura dei bordi scende da 4 a 2 campioni, come a Media, la parallasse fa al massimo 12 passi invece di 16 e si ferma a 13 metri invece di 17, l'erba è del 12% più rada, i personaggi passano prima al modello leggero, e la scena non supera 3,2 milioni di punti (Bassa 2,1, Media 2,8, Massima 9). A parità di trame intere, da vicino e senza levigatura, il fotogramma costa il 2-4% in meno della 0.9.0. Le trame compresse in questo banco sembrano più lente (+20%) perché le apre il processore: una scheda grafica le legge da sé, quindi il guadagno vero va misurato su un computer vero.
 - Costruire un piano richiede da tre a quattro secondi nel browser di prova.
 - Bilanciamento, con un combattente automatico che schiva un colpo su tre e beve due pozioni: un gruppo di cinque nemici si vince nel 92-98% dei casi perdendo un terzo della vita, un campione con la scorta nel 96%; i guardiani nel 58% ai piani 1, 5 e 10, in poco più di 40 secondi. Schivandone due su tre, i guardiani si vincono tre volte su quattro. Fino alla 0.7 il combattente distratto vinceva dal 50% al 100%. Tabella intera: `node tools/prove/dungeon.mjs 10 tutto 12 - .35` (l'ultimo numero è la prontezza).
+- 0.9.2, con il cammino, 256 duelli per colonna: gruppi vinti nel 95-96% dei casi (prima 97-98%), campione 95% (93%), guardiani 56, 54 e 48% ai piani 1, 5 e 10 (61, 61 e 53%). Il combattente automatico ora scatta verso chi è lontano. Non esce a piedi dai cerchi a terra, quindi questo non lo misura: partendo dal centro un terzo di secondo dopo l'avviso, camminando non se ne evita nessuno, scattando tutti tranne i cerchi che inseguono (mancano dieci centimetri a chi parte da fermo), con la capriola tutti. Fino alla 0.9.1 bastava spostarsi.
 - Scudo e mazza restano i corredi più deboli nella prova, perché il combattente automatico non usa la parata perfetta.
 
 ## Da verificare
 - Fotogrammi al secondo su una scheda grafica vera (F9 li mostra).
 - Alta della 0.9.1 sul computer di Dante, con F9: era a scatti nella 0.9.0. Trame compresse su schede vere, soprattutto Mac e schede integrate: qui le ha provate solo un disegnatore via software.
 - Presa del mouse e ritorno da Esc in Firefox e Safari. In Chrome la presa funziona.
+- Il passo nuovo con una persona vera: se 2,4 m/s è troppo lento nei piani da 400 metri, se lo scatto dura abbastanza in combattimento.
 - Difficoltà con una persona vera: finora l'ha misurata solo il combattente automatico. Da guardare: se stamina e mana stringono troppo o troppo poco, se con il bottino più raro le monete bastano, se senza la strada segnata il guardiano si trova in un tempo ragionevole.
 - Volumi relativi di musica ed effetti: tarati sulle misure, non a orecchio.
 
 ## Che cosa manca
-- Movimenti e suoni dal vero (0.9.2 e 0.9.3). Una scansione libera di pelle umana; la pelliccia è ancora dipinta da codice.
+- Movimenti e suoni dal vero (0.9.3 e 0.9.4). Una scansione libera di pelle umana; la pelliccia è ancora dipinta da codice.
 - Terza fase: server Node fino a venti persone e PvP ovunque sotto il paese.
 - Quarta fase: gli altri novanta piani, nove biomi, Elerik.
 - Tasti riassegnabili: la tabella `AZIONI` in `comandi.js` è pronta, manca la finestra.
 
 ## Versioni
+- **0.9.2** Si cammina: 2,4 m/s invece di 6,6, con un cammino vero al posto del trotto. Lo scatto scende da 9,6 a 6,6 m/s e consuma metà stamina in più. Chi smette di correre rallenta in qualche passo; telecamera e frenata tarate sulle velocità nuove. Arcieri, adepti e salmodianti indietreggiano più piano (metà del loro passo invece di sette decimi), altrimenti camminando non si raggiungevano.
 - **0.9.1** Alleggerimento, dopo che Dante ha trovato Alta a scatti e Media fluida: trame compresse, Alta più leggera a parità d'aspetto, qualità automatica che scende in tempo e non torna su a vuoto.
 - **0.9.0** Materie rifatte da scansioni vere, grana da vicino, muri e pavimenti che non si ripetono, personaggi e nemici con trama, pieghe, cuciture, graffi, sporco e usura. I dieci difetti da cui si è partiti: bordi delle pietre che parevano pelo; facce impastate, tutte con la stessa grana; intonaco con striature da pelliccia; ciottoli e lastre cerosi, col contorno; ripetizione visibile su torri, muri e pavimenti; legno piatto e rossiccio; pelle arancione di plastica; vesti uniformi, senza cuciture né sporco; metallo lilla; mostri lisci come creta. Corretti anche teschi, carta e funghi, che usavano la materia del fango.
 - **0.8.0** Caratteristiche con punti a ogni livello, requisiti, stamina e mana; saldezza, debolezze, schivata e parata perfette, tre nemici nuovi, quattro mosse nuove dei guardiani più la sentenza, doppi vizi; bottino molto più raro, trenta opere uniche nuove, incanto che dimezza il costo; pergamene del portale; strada segnata e freccia del guardiano solo per chi sviluppa.
