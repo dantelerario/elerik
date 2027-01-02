@@ -35,7 +35,7 @@ ${d?.portale ? `<button class="vai" id="vai">${Tx('Entra a Malpasso')}</button><
 
   gioco() { $('menu').hidden = true; $('hud').hidden = false; this.barra(); $('fps').hidden = !this.G.opt.fps; document.activeElement?.blur?.(); }
   // ---------- la discesa ----------
-  sotto(si) { this.giu = si; $('mappa').hidden = !si; $('meta').hidden = true; this.grande(false); $('capo').hidden = true; $('bersaglio').hidden = true; this.capoU = this.bersU = null; for (const e of $('numeri').children) e.className = ''; this.barra(); }
+  sotto(si) { this.giu = si; $('abil').classList.toggle('tregua', !si); $('mappa').hidden = !si; $('meta').hidden = true; this.grande(false); $('capo').hidden = true; $('bersaglio').hidden = true; this.capoU = this.bersU = null; for (const e of $('numeri').children) e.className = ''; this.barra(); }
   // la barra: catena, armi, cura, oggetti indossati, pozione
   barra(forza) {
     const K = this.G.io?.at.kit; if (!K || this.fatta === K && !forza) return; this.fatta = K; const c = m => { const e = m.el || K.el; return e && e !== 'fis' ? `;--c:#${ELEM[e].c.toString(16).padStart(6, '0')}` : ''; };

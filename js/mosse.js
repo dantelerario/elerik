@@ -17,6 +17,8 @@ export const scossa = m => (m.danno || 0) * 3.2 + (m.forte || 0) * 3 + (m.stordi
 // quanto dura la ricarica di m per chi ha a.ric (0,2 = un quinto più svelta)
 export const ricarica = (a, m) => m.rec / (1 + a.ric);
 
+// dove c'è tregua (il paese) non partono né attacchi né magie: restano il movimento e Fiato, la cura personale. Dice se ha tolto qualcosa
+export const tregua = c => { const v = !!c.attacca || c.chiede > 1 && c.chiede !== 6; c.attacca = false; if (v && c.chiede !== 6) c.chiede = 0; return v; };
 // avanza la mossa in corso. vuole: tasto dell'attacco tenuto; chiede: abilità richiesta in questo passo (2-9, 0 nessuna)
 // restituisce 'inizio' quando parte una mossa, 'colpo' nell'istante di un impatto (a.fatti dice quale), 'manca' se non c'è di che pagarla (a.manca dice che cosa)
 export function colpisci(a, s, vuole, dt, chiede = 0) {

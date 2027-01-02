@@ -23,7 +23,7 @@ import { Finestre, banco } from './finestre.js';
 import { Passaggio } from './passaggio.js';
 import * as eroi from './eroi.js';
 import { conta, kitDi, potere, nomeDi, COLORI } from './oggetti.js';
-import { attesa } from './mosse.js';
+import { attesa, tregua } from './mosse.js';
 import { posaDi, ARMI } from './armi.js';
 import * as partita from './partita.js';
 import { PASSO } from './moto.js';
@@ -32,7 +32,7 @@ import { Tx } from './lingua.js';
 const DX = [0, 1, 0, -1], DZ = [-1, 0, 1, 0]; // lati delle caselle, come in livello.js
 
 const CHIAVE = 'elerik:opzioni';
-// in paese ci si allena sui fantocci con le stesse regole di sotto
+// in paese gira la stessa mischia di sotto, ma c'è tregua: i fantocci sono solo arredo
 const PAGLIA = { n: Tx('Fantoccio'), fantoccio: 1, vita: 1e6, v: 0, r: .34, h: 1.8, vista: 0, pausa: [9, 9], mosse: [], voce: '' };
 
 export class Gioco {
@@ -113,9 +113,9 @@ export class Gioco {
     const P = W.portale, n = da === 'scala' ? { x: 0, z: -35.5, yaw: 0 } : aperto ? { x: P.x + Math.sin(P.yaw) * .8 - Math.cos(P.yaw) * 2.3, z: P.z + Math.cos(P.yaw) * .8 + Math.sin(P.yaw) * 2.3, yaw: P.yaw } : W.nascita; this.rivesti(); this.ristora(); W.chiudi?.(); this.io.metti(n.x, W.O.suolo(n.x, n.z, 99), n.z, n.yaw); this.palestra(); this.merci = {};
     W.cose = W.cose.filter(q => q.k !== 'portale'); if (aperto) { const y = W.O.suolo(P.x, P.z, 99); W.cose.push({ k: 'portale', x: P.x, y, z: P.z, r: 2.6 }); this.porta.apri(P.x, y, P.z, P.yaw, 1); }
     Object.assign(this.tele, { yaw: n.yaw, pitch: .12, f: null, D: this.tele.distV, volta: null, ferma: null }); this.stato = 'gioco'; this.orario(da === 'scala' ? 2 + Math.random() * 7 : 0); this.env.bakeSky(); this.resto = 0; this.snd.musica('malpasso'); this.hud.sotto(false); this.hud.gioco(); this.hud.luogo(W.Z.n, aperto ? Tx`Il portale per il piano ${h.disc.piano} resta aperto` : Tx('L’ultima porta prima di scendere')); this.hud.velo(0); const primo = !h.avviato, punti = eroi.liberi(h);
-    if (primo) { h.avviato = 1; this.dopo(() => this.hud.dice('', Tx('Passata la porta c’è la piazza: i fantocci ai piedi della torre servono a provare le armi, e dietro la torre si esce verso la chiesa. Fabbro, guaritrice e ostessa comprano e vendono.'), 1), 5.5); } if (punti) this.dopo(() => this.hud.dice('', Tx`Punti da mettere nelle tue caratteristiche: ${punti}. Premi I, e ricorda che ogni arma cresce con una di loro.`, 1), primo ? 17 : 5.5); this.registra(1);
+    if (primo) { h.avviato = 1; this.dopo(() => this.hud.dice('', Tx('Passata la porta c’è la piazza, e dietro la torre si esce verso la chiesa. Fabbro, guaritrice e ostessa comprano e vendono. In paese niente attacchi né magie: le armi si usano solo là sotto.'), 1), 5.5); } if (punti) this.dopo(() => this.hud.dice('', Tx`Punti da mettere nelle tue caratteristiche: ${punti}. Premi I, e ricorda che ogni arma cresce con una di loro.`, 1), primo ? 17 : 5.5); this.registra(1);
   }
-  palestra() { const W = this.casa, M = this.mischia = new Mischia({ seme: 1, gruppi: [], quota: (x, z) => W.h(x, z) }, W.O, 1); for (const q of W.cose) if (q.k === 'fantoccio') { const u = M.nuovo('fantoccio', PAGLIA, q.x, q.z, 0, -1, 'f'); u.y = q.y; u.q = q; } M.entra(this.io.s); }
+  palestra() { const W = this.casa, M = this.mischia = new Mischia({ seme: 1, gruppi: [], quota: (x, z) => W.h(x, z) }, W.O, 1); M.tregua = 1; for (const q of W.cose) if (q.k === 'fantoccio') { const u = M.nuovo('fantoccio', PAGLIA, q.x, q.z, 0, -1, 'f'); u.y = q.y; u.q = q; } M.entra(this.io.s); }
   merce(chi) { return this.merci[chi] ||= banco(chi, this.eroe.fondo, Math.floor(Math.random() * 1e9)); }
   // finestre: il gioco da soli si ferma e la telecamera gira davanti
   finestra(k, q = null) { if (this.stato !== 'gioco' || this.viaggio || this.io.s.morto) return; if (this.fin.k) { if (this.fin.k === k || k === 'zaino') return this.chiudi(); } else if (this.pausa) return; if (q && !this.fin.k) { const s = this.io.s; s.yaw += Math.PI; this.io.p.yaw = s.yaw; this.tele.volta = null; } this.pausa = true; this.com.giuS.clear(); this.fin.apri(k, q); this.com.libera(); this.tele.ferma = 1; this.hud.grande(false); $h().hidden = true; }
@@ -188,9 +188,11 @@ export class Gioco {
   // un passo delle regole: sempre lo stesso tempo, così il risultato non dipende dallo schermo
   // non c'è di che pagare un'abilità
   manca(che, k) { this.hud.nega(k); this.hud.povero(che); if (!(this.noT > this.tempo)) { this.noT = this.tempo + .5; this.snd.suona('no', { v: .6 }); } }
+  // in paese non si combatte: lo si dice a chi ci prova, senza insistere
+  vietato(k) { if (k) this.hud.nega(k); if (this.vietT > this.tempo) return; this.vietT = this.tempo + 1.2; this.snd.suona('no', { v: .6 }); this.hud.avviso(Tx('In paese niente attacchi né magie')); }
   passo() {
-    const C = this.com, c = C.verso(this.tele.yaw); this.tempo += PASSO; c.corre = C.giu('corre'); c.salta = C.colto('salta'); c.schiva = C.colto('schiva'); c.attacca = C.colto('attacca') || C.giu('attacca'); if (this.fin.k) return; C.passo(PASSO);
-    c.chiede = 0; for (let k = 2; k < 10; k++) if (C.colto('ab' + k)) { c.chiede = k; if (attesa(this.io.at, k) > .5) this.hud.nega(k); } if (C.colto('sorso')) this.bevi('pozione'); if (C.colto('sorsoM')) this.bevi('mana'); if (C.colto('portale')) this.bevi('portale'); this.leggendo(c); if (C.colto('scambia')) this.scambia(); this.mira(); const M = this.mischia; if (M) for (const u of M.vivi || []) { u.px = u.x; u.py = u.y; u.pz = u.z; u.pyaw = u.yaw; }
+    const C = this.com, c = C.verso(this.tele.yaw); this.tempo += PASSO; c.corre = C.giu('corre'); c.salta = C.colto('salta'); c.schiva = C.colto('schiva'); const clic = C.colto('attacca'); c.attacca = clic || C.giu('attacca'); if (this.fin.k) return; C.passo(PASSO);
+    c.chiede = 0; for (let k = 2; k < 10; k++) if (C.colto('ab' + k)) { c.chiede = k; if (attesa(this.io.at, k) > .5) this.hud.nega(k); } if (this.mischia?.tregua) { const k = c.chiede === 6 ? 0 : c.chiede; if (tregua(c) && (k || clic && !C.senza)) this.vietato(k); } if (C.colto('sorso')) this.bevi('pozione'); if (C.colto('sorsoM')) this.bevi('mana'); if (C.colto('portale')) this.bevi('portale'); this.leggendo(c); if (C.colto('scambia')) this.scambia(); this.mira(); const M = this.mischia; if (M) for (const u of M.vivi || []) { u.px = u.x; u.py = u.y; u.pz = u.z; u.pyaw = u.yaw; }
     this.io.passo(c, this, PASSO); if (M) { M.passo(PASSO); const E = M.ev; M.ev = []; for (const e of E) this.evento(e); if (this.disc) this.luoghi(); else if (this.casa.soglia?.(this.io.s) && !this.viaggio) this.scendi(partita.nuova()); }  this.vicino(); if (C.colto('usa') && this.cosa) this.usa(this.cosa);
     for (const f of this.mondo.cose) if (f.m && (f.a || f.v)) { f.v += (-130 * f.a - 6.5 * f.v) * PASSO; f.a += f.v * PASSO; if (Math.abs(f.a) + Math.abs(f.v) < 2e-3) f.a = f.v = 0; }
   }

@@ -1,7 +1,7 @@
 // Prove delle regole pure, senza browser: node tools/prove/regole.mjs
 import { Ostacoli } from '../../js/ostacoli.js';
 import { corpo, muovi, salvo, MOTO, PASSO, CORPO } from '../../js/moto.js';
-import { attacco, colpisci, colpiti, corredo } from '../../js/mosse.js';
+import { attacco, colpisci, colpiti, corredo, tregua } from '../../js/mosse.js';
 import { ARMI, DONI } from '../../js/armi.js';
 import * as O from '../../js/oggetti.js';
 import { Mischia, TIPI, guardiano } from '../../js/nemici.js';
@@ -35,6 +35,7 @@ for (const [come, corre, q] of [['camminando', false, MOTO.scatto.v / MOTO.cammi
 { const W = piano().metti([{ t: 0, x: 0, z: 5, hx: 3, hz: .2, a: 0, y0: 0, y1: 3 }, { t: 1, x: 6, z: 0, r: 1, y0: 0, y1: 3, tronco: 1 }, { t: 0, x: 0, z: -5, hx: 3, hz: .2, a: 0, y0: 0, y1: 3, vetro: 1 }]), r = (dx, dz, dy = 0) => W.raggio(0, 1.5, 0, dx, dy, dz, 10); prova('raggio contro una scatola', circa(r(0, 1), 4.8, .01), r(0, 1).toFixed(2)); prova('raggio contro un cilindro', circa(r(1, 0), 5, .01), r(1, 0).toFixed(2)); prova('raggio libero, anche attraverso i muri invisibili', r(0, -1) === 10); prova('raggio contro il terreno', circa(r(0, -.8, -.6), 2.5, .45), r(0, -.8, -.6).toFixed(2)); }
 // catena di colpi
 { const a = attacco(), s = corpo(), ev = []; for (let i = 0; i < 240; i++) { const e = colpisci(a, s, true, PASSO); if (e) ev.push(e === 'inizio' ? a.m.gesto : '*'); } prova('tenendo premuto la catena gira', ev.slice(0, 7).join(' ') === 'slash * slash2 * chop * slash', ev.slice(0, 7).join(' ')); }
+{ const q = (attacca, chiede) => { const c = { attacca, chiede }, v = tregua(c); return [v, c.attacca, c.chiede].join(); }; prova('in paese niente attacchi né magie, Fiato sì', q(true, 0) === 'true,false,0' && q(false, 3) === 'true,false,0' && q(false, 9) === 'true,false,0' && q(false, 6) === 'false,false,6' && q(false, 0) === 'false,false,0'); }
 { const a = attacco(), s = corpo(); for (let i = 0; i < 20; i++) colpisci(a, s, true, PASSO); s.cap = { t: 0 }; colpisci(a, s, true, PASSO); prova('la schivata interrompe il colpo', a.m === null && s.freno === 1); }
 { const s = corpo(), m = corredo('spadone').catena.mosse[0], b = [{ x: 0, z: 2, r: .3 }, { x: 0, z: -2, r: .3 }, { x: 0, z: 6, r: .3 }, { x: 1.8, z: 1.6, r: .3 }]; prova('colpisce davanti e di lato, non dietro né lontano', colpiti(s, m, b).length === 2 && !colpiti(s, m, b).includes(b[1])); }
 // armi e oggetti

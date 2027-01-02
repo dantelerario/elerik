@@ -23,7 +23,7 @@ export class Giocatore {
     const inizia = at.m; if (inizia?.canale && c.schiva) r.stop(); const k = colpisci(at, s, c.attacca, dt, c.chiede), m = at.m; if (k === 'manca') G.manca(at.manca, c.chiede);
     if (k === 'inizio') { at.mira = c.mira; if (m.arco || m.tiro || m.zona || m.raggio || m.lampo || m.vola) s.yaw = c.mira; M.inizia(s, m); this.p.x = s.x; this.p.z = s.z; this.p.y = s.y; }
     if (inizia && inizia.cura && !m && s.cap) r.stop(); const e = muovi(s, c, W.O, dt);
-    if (e === 'capriola') { G.tele.colpo(-.14, 0); r.play('capriola', MOTO.capriola.t, { verso: s.cap.verso }); this.polvere(G, 9); G.snd.suona('rotola', { v: .8 }); if (s.arti?.includes('brina') && !(this.brinaT > this.t)) { this.brinaT = this.t + 4; const b = { danno: .7, el: 'gel', gela: .8, r: 4, arco: 7, onda: 'gel' }; M.esegui(s, b); } }
+    if (e === 'capriola') { G.tele.colpo(-.14, 0); r.play('capriola', MOTO.capriola.t, { verso: s.cap.verso }); this.polvere(G, 9); G.snd.suona('rotola', { v: .8 }); if (s.arti?.includes('brina') && !M.tregua && !(this.brinaT > this.t)) { this.brinaT = this.t + 4; const b = { danno: .7, el: 'gel', gela: .8, r: 4, arco: 7, onda: 'gel' }; M.esegui(s, b); } }
     if (e === 'atterra') { this.polvere(G, 9); G.tele.colpo(-.3, 0); G.snd.suona('land', { v: .55 }); } if (e === 'salto') G.snd.suona('rotola', { v: .22, r: 1.6 });
     // chi ha corso a lungo, fermandosi riprende fiato
     if (s.corre) this.corsa = (this.corsa || 0) + dt; else { if (this.corsa > 4) G.snd.suona('fiato', { v: .5, r: this.d.sex ? 1.15 : .95, dopo: .15 }); this.corsa = 0; }
